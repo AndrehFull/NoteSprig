@@ -17,11 +17,13 @@ Full upstream license and notice texts are preserved in [THIRD_PARTY_LICENSES.tx
 
 The distributed npm components are not patched by NoteSprig; bundling and minification do not change their license ownership. If you modify or redistribute a component, review its applicable source and notice requirements. Container images additionally contain Node.js and Debian packages with their own licenses and notices.
 
-## Locked runtime packages (296)
+## Locked runtime packages (317)
 
 | Package | Version | License |
 | --- | --- | --- |
+| `3d-force-graph` | 1.80.3 | MIT |
 | `@antfu/install-pkg` | 2.1.0 | MIT |
+| `@babel/runtime` | 7.29.16 | MIT |
 | `@braintree/sanitize-url` | 6.0.2 | MIT |
 | `@braintree/sanitize-url` | 7.1.2 | MIT |
 | `@chevrotain/cst-dts-gen` | 11.0.3 | Apache-2.0 |
@@ -113,6 +115,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `@radix-ui/react-use-rect` | 1.1.0 | MIT |
 | `@radix-ui/react-use-size` | 1.1.0 | MIT |
 | `@radix-ui/rect` | 1.1.0 | MIT |
+| `@tweenjs/tween.js` | 25.0.0 | MIT |
 | `@types/d3-array` | 3.2.2 | MIT |
 | `@types/d3-axis` | 3.0.6 | MIT |
 | `@types/d3-brush` | 3.0.6 | MIT |
@@ -149,6 +152,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `@types/react` | 19.3.0 | MIT |
 | `@types/trusted-types` | 2.0.7 | MIT |
 | `@upsetjs/venn.js` | 2.0.0 | MIT |
+| `accessor-fn` | 1.5.3 | MIT |
 | `anymatch` | 3.1.3 | ISC |
 | `aria-hidden` | 1.2.6 | MIT |
 | `binary-extensions` | 2.3.0 | MIT |
@@ -176,6 +180,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `d3-array` | 2.12.1 | BSD-3-Clause |
 | `d3-array` | 3.2.4 | ISC |
 | `d3-axis` | 3.0.0 | ISC |
+| `d3-binarytree` | 1.0.2 | MIT |
 | `d3-brush` | 3.0.0 | ISC |
 | `d3-chord` | 3.0.1 | ISC |
 | `d3-color` | 3.1.0 | ISC |
@@ -186,11 +191,13 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `d3-dsv` | 3.0.1 | ISC |
 | `d3-ease` | 3.0.1 | BSD-3-Clause |
 | `d3-fetch` | 3.0.1 | ISC |
+| `d3-force-3d` | 3.0.6 | MIT |
 | `d3-force` | 3.0.1 | ISC |
 | `d3-format` | 3.1.2 | ISC |
 | `d3-geo` | 3.1.1 | ISC |
 | `d3-hierarchy` | 3.1.2 | ISC |
 | `d3-interpolate` | 3.0.1 | ISC |
+| `d3-octree` | 1.1.0 | MIT |
 | `d3-path` | 1.0.9 | BSD-3-Clause |
 | `d3-path` | 3.1.0 | ISC |
 | `d3-polygon` | 3.0.1 | ISC |
@@ -209,6 +216,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `d3-zoom` | 3.0.0 | ISC |
 | `d3` | 7.9.0 | ISC |
 | `dagre-d3-es` | 7.0.14 | MIT |
+| `data-bind-mapper` | 1.0.3 | MIT |
 | `dayjs` | 1.11.23 | MIT |
 | `delaunator` | 5.1.0 | ISC |
 | `detect-libc` | 2.1.2 | Apache-2.0 |
@@ -220,6 +228,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `fastdom` | 1.0.12 | MIT |
 | `fflate` | 0.8.3 | MIT |
 | `fill-range` | 7.1.1 | MIT |
+| `float-tooltip` | 1.8.1 | MIT |
 | `fractional-indexing` | 3.2.0 | CC0-1.0 |
 | `fuzzy` | 0.1.3 | MIT |
 | `get-nonce` | 1.0.1 | MIT |
@@ -242,6 +251,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `jotai-scope` | 0.7.2 | MIT |
 | `jotai` | 2.11.0 | MIT |
 | `jsep` | 1.6.0 | MIT |
+| `kapsule` | 1.16.3 | MIT |
 | `katex` | 0.19.1 | MIT |
 | `khroma` | 2.1.0 | MIT |
 | `langium` | 3.3.1 | MIT |
@@ -258,6 +268,11 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `multimath` | 2.0.0 | MIT |
 | `nanoid` | 3.3.20 | MIT |
 | `nanoid` | 5.1.16 | MIT |
+| `ngraph.events` | 1.4.0 | BSD-3-Clause |
+| `ngraph.forcelayout` | 3.3.1 | BSD-3-Clause |
+| `ngraph.graph` | 20.1.2 | BSD-3-Clause |
+| `ngraph.merge` | 1.0.0 | MIT |
+| `ngraph.random` | 1.2.0 | BSD-3-Clause |
 | `normalize-path` | 3.0.0 | MIT |
 | `object-assign` | 4.1.1 | MIT |
 | `open-color` | 1.9.1 | MIT |
@@ -274,6 +289,8 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `points-on-curve` | 0.2.0 | MIT |
 | `points-on-curve` | 1.0.1 | MIT |
 | `points-on-path` | 0.2.1 | MIT |
+| `polished` | 4.3.1 | MIT |
+| `preact` | 11.2.0 | MIT |
 | `pwacompat` | 2.0.17 | Apache-2.0 |
 | `react-dom` | 19.3.1 | MIT |
 | `react-remove-scroll-bar` | 2.3.8 | MIT |
@@ -297,6 +314,10 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `strictdom` | 1.0.1 | MIT |
 | `style-mod` | 4.1.4 | MIT |
 | `stylis` | 4.4.0 | MIT |
+| `three-forcegraph` | 1.43.6 | MIT |
+| `three-render-objects` | 1.46.0 | MIT |
+| `three` | 0.187.0 | MIT |
+| `tinycolor2` | 1.6.0 | MIT |
 | `tinyexec` | 1.3.1 | MIT |
 | `to-regex-range` | 5.0.1 | MIT |
 | `ts-dedent` | 2.3.0 | MIT |

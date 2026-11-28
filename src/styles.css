@@ -244,3 +244,26 @@ button { -webkit-tap-highlight-color: transparent; }
 .vault-create label{display:block;margin-bottom:7px}.vault-create>div{display:flex;gap:8px}.vault-create .primary-button{white-space:nowrap}
 .vault-remove{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1}.vault-remove p{flex:1 1 100%;margin:2px 0 4px;color:var(--muted);font-size:12px;line-height:1.5}.vault-remove p strong{color:var(--danger)}.vault-remove input{flex:1;min-width:120px;height:30px!important}
 .password-form{display:grid;gap:8px;margin-top:8px}.password-form .primary-button{justify-self:start}
+.graph-mode-switch { display: flex; padding: 2px; margin-right: 4px; border: 1px solid var(--line); border-radius: 5px; }
+.graph-mode-switch button { min-width: 30px; height: 23px; padding: 0 7px; border: 0; border-radius: 3px; color: var(--subtle); background: transparent; font: 500 10.5px var(--mono); letter-spacing: .04em; }
+.graph-mode-switch button:hover { color: var(--text); }
+.graph-mode-switch button.active { color: var(--text); background: var(--raised); }
+.graph-controls { align-items: center; }
+.graph-range > span { flex: 1; }.graph-range output { font: 10px var(--mono); color: var(--subtle); }
+.graph-select { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; color: var(--muted); font-size: 11px; }
+.graph-select select { max-width: 140px; height: 26px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); font-size: 11px; }
+.graph-regions { position: absolute; z-index: 1; top: 68px; left: 15px; display: flex; flex-direction: column; gap: 1px; max-width: 210px; padding: 4px; }
+.graph-regions-title { padding: 0 6px 5px; color: var(--subtle); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.graph-regions button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 6px; border: 0; border-radius: 4px; color: var(--muted); background: transparent; font-size: 11px; text-align: left; }
+.graph-regions button:hover, .graph-regions button:focus-visible, .graph-regions button.active { color: var(--text); background: color-mix(in srgb, var(--panel) 85%, transparent); }
+.graph-regions i { flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; }
+.graph-regions span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph-regions small { color: var(--subtle); font: 9.5px var(--mono); }
+.graph-regions-more { padding: 3px 6px; color: var(--subtle); font-size: 10px; }
+.graph-tooltip-meta { color: var(--subtle) !important; }
+.graph-notice { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); margin: 0; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); font-size: 11px; }
+.graph-surface-3d { cursor: grab; overflow: hidden; }.graph-surface-3d canvas { display: block; }
+.graph3d-label { padding: 1px 5px; border-radius: 3px; color: var(--muted); font-size: 10.5px; line-height: 1.4; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg); transition: opacity .2s; }
+.graph3d-label.strong { color: var(--text); font-weight: 500; }
+@media (max-width: 700px) { .graph-regions { display: none; } }
+@media (prefers-reduced-motion: reduce) { .graph3d-label { transition: none; } }

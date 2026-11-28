@@ -38,7 +38,9 @@ Use wikilinks or relative Markdown links:
 
 Markdown paths are relative to the source file. In a note inside `Projects/`, `[Index](../Index.md)` points to a note in the parent directory. Wikilinks also support aliases and heading/block references. Ambiguous names may require a more specific path.
 
-The graph draws relationships from actual links in your files. Notes without links appear as isolated nodes. The local graph starts from the selected note; graph controls adjust depth, filters, groups, and forces. Renaming or moving files through the app updates supported references, including references across folders.
+The graph draws relationships from actual links in your files. Notes without links appear as isolated nodes. The local graph starts from the selected note; graph controls adjust depth, filters, groups, and forces.
+
+The graph colors **regions**: groups of notes that link to each other more than to the rest of the vault. They are detected automatically and listed at the top left, each named after its most influential note. Hover or click a region to highlight it. Node size reflects influence (PageRank) by default. Notes you have not edited recently fade, and hovering a note sends a signal through its connections, two steps out. Use **2D/3D** at the top right to switch views. The 3D view needs WebGL: drag to orbit, right-drag to pan, and scroll to zoom. **Display** settings change coloring (regions, folders, type, or a single color), sizing, fading, pulses, glow, and slow rotation in 3D. Groups you define take priority over automatic colors. Force settings apply immediately. Motion is reduced when the system requests it. Renaming or moving files through the app updates supported references, including references across folders.
 
 ## Edit and organize
 
