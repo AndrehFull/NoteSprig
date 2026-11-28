@@ -1,10 +1,30 @@
 [
   {
+    "name": "3d-force-graph",
+    "version": "1.80.3",
+    "license": "MIT",
+    "repository": "git+https://github.com/vasturiano/3d-force-graph.git",
+    "archive": "https://registry.npmjs.org/3d-force-graph/-/3d-force-graph-1.80.3.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
     "name": "@antfu/install-pkg",
     "version": "2.1.0",
     "license": "MIT",
     "repository": "git+https://github.com/antfu-collective/install-pkg.git",
     "archive": "https://registry.npmjs.org/@antfu/install-pkg/-/install-pkg-2.1.0.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "@babel/runtime",
+    "version": "7.29.16",
+    "license": "MIT",
+    "repository": "https://github.com/babel/babel.git",
+    "archive": "https://registry.npmjs.org/@babel/runtime/-/runtime-7.29.16.tgz",
     "noticeFiles": [
       "LICENSE"
     ]
@@ -930,6 +950,16 @@
     ]
   },
   {
+    "name": "@tweenjs/tween.js",
+    "version": "25.0.0",
+    "license": "MIT",
+    "repository": "https://github.com/tweenjs/tween.js.git",
+    "archive": "https://registry.npmjs.org/@tweenjs/tween.js/-/tween.js-25.0.0.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
     "name": "@types/d3-array",
     "version": "3.2.2",
     "license": "MIT",
@@ -1290,6 +1320,16 @@
     ]
   },
   {
+    "name": "accessor-fn",
+    "version": "1.5.3",
+    "license": "MIT",
+    "repository": "git+https://github.com/vasturiano/accessor-fn.git",
+    "archive": "https://registry.npmjs.org/accessor-fn/-/accessor-fn-1.5.3.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
     "name": "anymatch",
     "version": "3.1.3",
     "license": "ISC",
@@ -1561,6 +1601,16 @@
     ]
   },
   {
+    "name": "d3-binarytree",
+    "version": "1.0.2",
+    "license": "MIT",
+    "repository": "https://github.com/vasturiano/d3-binarytree.git",
+    "archive": "https://registry.npmjs.org/d3-binarytree/-/d3-binarytree-1.0.2.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
     "name": "d3-brush",
     "version": "3.0.0",
     "license": "ISC",
@@ -1661,6 +1711,16 @@
     ]
   },
   {
+    "name": "d3-force-3d",
+    "version": "3.0.6",
+    "license": "MIT",
+    "repository": "https://github.com/vasturiano/d3-force-3d.git",
+    "archive": "https://registry.npmjs.org/d3-force-3d/-/d3-force-3d-3.0.6.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
     "name": "d3-force",
     "version": "3.0.1",
     "license": "ISC",
@@ -1706,6 +1766,16 @@
     "license": "ISC",
     "repository": "https://github.com/d3/d3-interpolate.git",
     "archive": "https://registry.npmjs.org/d3-interpolate/-/d3-interpolate-3.0.1.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "d3-octree",
+    "version": "1.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/vasturiano/d3-octree.git",
+    "archive": "https://registry.npmjs.org/d3-octree/-/d3-octree-1.1.0.tgz",
     "noticeFiles": [
       "LICENSE"
     ]
@@ -1891,6 +1961,16 @@
     ]
   },
   {
+    "name": "data-bind-mapper",
+    "version": "1.0.3",
+    "license": "MIT",
+    "repository": "git+https://github.com/vasturiano/data-bind-mapper.git",
+    "archive": "https://registry.npmjs.org/data-bind-mapper/-/data-bind-mapper-1.0.3.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
     "name": "dayjs",
     "version": "1.11.23",
     "license": "MIT",
@@ -1998,6 +2078,16 @@
     "license": "MIT",
     "repository": "jonschlinkert/fill-range",
     "archive": "https://registry.npmjs.org/fill-range/-/fill-range-7.1.1.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "float-tooltip",
+    "version": "1.8.1",
+    "license": "MIT",
+    "repository": "git+https://github.com/vasturiano/float-tooltip.git",
+    "archive": "https://registry.npmjs.org/float-tooltip/-/float-tooltip-1.8.1.tgz",
     "noticeFiles": [
       "LICENSE"
     ]
@@ -2223,6 +2313,16 @@
     ]
   },
   {
+    "name": "kapsule",
+    "version": "1.16.3",
+    "license": "MIT",
+    "repository": "git+https://github.com/vasturiano/kapsule.git",
+    "archive": "https://registry.npmjs.org/kapsule/-/kapsule-1.16.3.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
     "name": "katex",
     "version": "0.19.1",
     "license": "MIT",
@@ -2383,6 +2483,56 @@
     ]
   },
   {
+    "name": "ngraph.events",
+    "version": "1.4.0",
+    "license": "BSD-3-Clause",
+    "repository": "https://github.com/anvaka/ngraph.events.git",
+    "archive": "https://registry.npmjs.org/ngraph.events/-/ngraph.events-1.4.0.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "ngraph.forcelayout",
+    "version": "3.3.1",
+    "license": "BSD-3-Clause",
+    "repository": "https://github.com/anvaka/ngraph.forcelayout.git",
+    "archive": "https://registry.npmjs.org/ngraph.forcelayout/-/ngraph.forcelayout-3.3.1.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "ngraph.graph",
+    "version": "20.1.2",
+    "license": "BSD-3-Clause",
+    "repository": "https://github.com/anvaka/ngraph.graph.git",
+    "archive": "https://registry.npmjs.org/ngraph.graph/-/ngraph.graph-20.1.2.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "ngraph.merge",
+    "version": "1.0.0",
+    "license": "MIT",
+    "repository": "https://github.com/anvaka/ngraph.merge",
+    "archive": "https://registry.npmjs.org/ngraph.merge/-/ngraph.merge-1.0.0.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "ngraph.random",
+    "version": "1.2.0",
+    "license": "BSD-3-Clause",
+    "repository": "https://github.com/anvaka/ngraph.random.git",
+    "archive": "https://registry.npmjs.org/ngraph.random/-/ngraph.random-1.2.0.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
     "name": "normalize-path",
     "version": "3.0.0",
     "license": "MIT",
@@ -2538,6 +2688,26 @@
     "license": "MIT",
     "repository": "git+https://github.com/pshihn/points-on-path.git",
     "archive": "https://registry.npmjs.org/points-on-path/-/points-on-path-0.2.1.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "polished",
+    "version": "4.3.1",
+    "license": "MIT",
+    "repository": "git+https://github.com/styled-components/polished.git",
+    "archive": "https://registry.npmjs.org/polished/-/polished-4.3.1.tgz",
+    "noticeFiles": [
+      "LICENSE.md"
+    ]
+  },
+  {
+    "name": "preact",
+    "version": "11.2.0",
+    "license": "MIT",
+    "repository": "git+https://github.com/preactjs/preact.git",
+    "archive": "https://registry.npmjs.org/preact/-/preact-11.2.0.tgz",
     "noticeFiles": [
       "LICENSE"
     ]
@@ -2768,6 +2938,46 @@
     "license": "MIT",
     "repository": "https://github.com/thysultan/stylis.js",
     "archive": "https://registry.npmjs.org/stylis/-/stylis-4.4.0.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "three-forcegraph",
+    "version": "1.43.6",
+    "license": "MIT",
+    "repository": "git+https://github.com/vasturiano/three-forcegraph.git",
+    "archive": "https://registry.npmjs.org/three-forcegraph/-/three-forcegraph-1.43.6.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "three-render-objects",
+    "version": "1.46.0",
+    "license": "MIT",
+    "repository": "git+https://github.com/vasturiano/three-render-objects.git",
+    "archive": "https://registry.npmjs.org/three-render-objects/-/three-render-objects-1.46.0.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "three",
+    "version": "0.187.0",
+    "license": "MIT",
+    "repository": "https://github.com/mrdoob/three.js",
+    "archive": "https://registry.npmjs.org/three/-/three-0.187.0.tgz",
+    "noticeFiles": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "tinycolor2",
+    "version": "1.6.0",
+    "license": "MIT",
+    "repository": "https://github.com/bgrins/TinyColor.git",
+    "archive": "https://registry.npmjs.org/tinycolor2/-/tinycolor2-1.6.0.tgz",
     "noticeFiles": [
       "LICENSE"
     ]

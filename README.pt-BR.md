@@ -20,7 +20,7 @@ O NoteSprig reúne notas Markdown, um grafo de conhecimento, um Canvas visual e 
 
 - **Notas conectadas:** wikilinks, links Markdown relativos, aliases, backlinks, referências a títulos e blocos, tags e busca.
 - **Editor Markdown:** modo fonte, Live Preview e leitura, com propriedades, tarefas, tabelas, callouts, código destacado, fórmulas e diagramas Mermaid.
-- **Pensamento visual:** grafos global e local com filtros e controles de forças; Canvas com Excalidraw que reúne desenhos, imagens e cartões de notas, com rascunhos offline e recuperação privada.
+- **Pensamento visual:** grafos global e local em 2D ou 3D, com regiões detectadas automaticamente, tamanho por influência, filtros e controles de forças que se aplicam em tempo real; Canvas com Excalidraw que reúne desenhos, imagens e cartões de notas, com rascunhos offline e recuperação privada.
 - **Visualizações estruturadas:** tabelas, listas, cartões e Kanban definidos em YAML, com filtros e fórmulas.
 - **Workspace flexível:** vários vaults, pastas, favoritos, abas fixadas, painéis divididos, templates e notas diárias.
 - **Recuperação e portabilidade:** histórico, lixeira, tratamento de conflitos, importação e exportação de pastas/ZIP e backups criptografados.

@@ -4,6 +4,18 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+### Added
+
+- 3D graph view with depth fog, glowing hubs, and orbit controls. It loads on demand, so the main bundle is unchanged, and falls back to 2D when WebGL is unavailable.
+- Automatic regions: notes are grouped by link communities (Louvain), colored per region, and listed in a legend named after each region's most influential note; hover or click an entry to highlight it.
+- Influence sizing (PageRank), fading of notes not edited recently, and signal pulses that travel outward from a hovered note through its connections.
+- Graph coloring by region, folder, or type; tags and attachments get distinct shapes.
+
+### Fixed
+
+- Graph force settings (repulsion, link force, link distance, center force) now move the layout immediately instead of being ignored until the graph was rebuilt.
+- Graph labels no longer overlap: more influential notes keep their label and others appear as you zoom in.
+
 ## 0.2.0 — 2026-11-21
 
 No credentials need to be prepared before installing: create the password in the browser on first start.
