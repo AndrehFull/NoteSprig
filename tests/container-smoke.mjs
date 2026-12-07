@@ -33,10 +33,14 @@ try {
   await ready();
   result = await api('/api/note?path=Pasta%2FNota.md'); assert.equal(result.status, 200); assert.match((await result.json()).content, /Persistência/);
   assert.equal((await api('/api/attachment?path=Anexo.txt')).status, 200);
+  // Suggested links run inside the read-only container; their index lives under /data.
+  result = await api('/api/note', 'POST', { path: 'Outra.md', content: '# Outra\n\nPersistência mencionada.\n' }); assert.equal(result.status, 201, await result.text());
+  const status = await (await api('/api/suggestions/status')).json(); assert.ok(['ready', 'building', 'starting'].includes(status.state), JSON.stringify(status));
+  result = await api('/api/suggestions?path=Pasta%2FNota.md'); assert.equal(result.status, 200, await result.text());
   await docker(['exec', '-e', 'NOTESPRIG_BACKUP_PASSWORD=synthetic-backup-test-password', name, 'node', 'scripts/backup.mjs', 'create', '--vault', '/data/vault', '--output', '/tmp/synthetic.obak']);
   await docker(['exec', '-e', 'NOTESPRIG_BACKUP_PASSWORD=synthetic-backup-test-password', name, 'node', 'scripts/backup.mjs', 'restore', '--input', '/tmp/synthetic.obak', '--vault', '/tmp/restored']);
   const restored = await docker(['exec', name, 'cat', '/tmp/restored/Pasta/Nota.md']); assert.match(restored.stdout, /Persistência/);
-  console.log('Docker passed: node user, read-only root, loopback port, authentication, Markdown/Canvas/attachment, restart persistence, PWA, export, and encrypted backup/restoration.');
+  console.log('Docker passed: node user, read-only root, loopback port, authentication, Markdown/Canvas/attachment, restart persistence, PWA, export, encrypted backup/restoration, and suggested links.');
 } catch (error) {
   const logs = await docker(['logs', '--tail=20', name]).catch(() => ({ stdout: '', stderr: '' }));
   console.error(logs.stdout, logs.stderr);

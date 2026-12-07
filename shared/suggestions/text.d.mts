@@ -1,0 +1,14 @@
+export const DEFAULT_RELATED_HEADINGS: string[];
+export function stopwordsFor(language?: string): Set<string>;
+export function fold(value: string): string;
+export function frontmatterLength(content: string): number;
+export function maskedRanges(content: string): [number, number][];
+export function maskContent(content: string, ranges?: [number, number][]): string;
+export function stripRelatedSections(content: string, headings?: string[]): string;
+export function prepareText(content: string, options?: { relatedHeadings?: string[] }): string;
+export function visibleLength(content: string): number;
+export function tokenize(text: string, stopwords?: Set<string>): string[];
+export function shingles(tokens: string[], size?: number, cap?: number): Uint32Array;
+export function jaccard(a: Uint32Array, b: Uint32Array): number;
+export function sentenceAround(content: string, offset: number, length?: number, max?: number): string;
+export function plainText(value: string): string;

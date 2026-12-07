@@ -1,4 +1,6 @@
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
+const modelManifest = JSON.parse(await readFile(new URL('../server/suggestions/models.json', import.meta.url), 'utf8'));
+const modelLines = Object.values(modelManifest.models).map((model) => `${model.label}: [${model.repository}](https://huggingface.co/${model.repository}/tree/${model.revision}), ${model.licence}.`).join(' ');
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +62,8 @@ Full upstream license and notice texts are preserved in [THIRD_PARTY_LICENSES.tx
 - **elkjs** is a transitive Mermaid dependency offered under EPL-2.0 OR GPL-3.0-or-later; NoteSprig distributes it under EPL-2.0. The locked version's source is [kieler/elkjs ${elkVersion}](https://github.com/kieler/elkjs/tree/${elkVersion}), with the underlying Java layout implementation in [Eclipse ELK](https://github.com/eclipse-elk/elk). Preserve its license and source availability information when distributing it; an MIT license on this project does not relicense elkjs.
 - **DOMPurify** is offered under \`MPL-2.0 OR Apache-2.0\`. Both license texts supplied by the package are retained.
 - **KaTeX** includes the mathematical fonts used by the interface. Its supplied license text is retained with the package's notices.
+- **onnxruntime-node** (MIT) and **@huggingface/tokenizers** (Apache-2.0) are optional server dependencies used only when the owner enables meaning-based suggestions. Container images keep only the onnxruntime binary for their own platform.
+- **Embedding models are not distributed.** When meaning-based suggestions are enabled, the server downloads the model listed in \`server/suggestions/models.json\` from its upstream repository, pinned to a commit and verified file by file. ${modelLines}
 - **khroma** omits a license field in its published package metadata. Its included \`license\` file explicitly states MIT and is used as the inventory source.
 
 The distributed npm components are not patched by NoteSprig; bundling and minification do not change their license ownership. If you modify or redistribute a component, review its applicable source and notice requirements. Container images additionally contain Node.js and Debian packages with their own licenses and notices.

@@ -135,6 +135,22 @@ export function mount2D(canvas: HTMLCanvasElement, options: RendererOptions): Gr
       }
     }
 
+    // Suggested links: neutral long dashes (unresolved nodes use short dots), never part of the layout.
+    const suggested = options.suggested?.() || [];
+    if (suggested.length) {
+      ctx.save();
+      ctx.setLineDash([7 / Math.sqrt(scale), 5 / Math.sqrt(scale)]);
+      ctx.lineWidth = Math.max(0.8, value.linkWidth) / Math.sqrt(scale);
+      ctx.strokeStyle = theme.dark ? '#d9d3c7' : '#5f5a69';
+      for (const edge of suggested) {
+        const a = byId.get(edge.source), b = byId.get(edge.target);
+        if (!a || !b) continue;
+        ctx.globalAlpha = 0.6 * Math.min(inFocus(a), inFocus(b));
+        ctx.beginPath(); ctx.moveTo(a.x || 0, a.y || 0); ctx.lineTo(b.x || 0, b.y || 0); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Signal travelling outwards from the hovered note, hop by hop.
     if (activation && value.pulses && !reduced) {
       for (const path of activation.paths) {
@@ -334,6 +350,18 @@ export function mount2D(canvas: HTMLCanvasElement, options: RendererOptions): Gr
     }
     return null;
   }
+  function suggestedAt(x: number, y: number) {
+    const world = toWorld(x, y), tolerance = 6 / scale;
+    let best: { edge: NonNullable<ReturnType<NonNullable<typeof options.suggested>>>[number]; distance: number } | null = null;
+    for (const edge of options.suggested?.() || []) {
+      const a = byId.get(edge.source), b = byId.get(edge.target); if (!a || !b) continue;
+      const ax = a.x || 0, ay = a.y || 0, dx = (b.x || 0) - ax, dy = (b.y || 0) - ay, length = dx * dx + dy * dy || 1;
+      const along = Math.max(0, Math.min(1, ((world.x - ax) * dx + (world.y - ay) * dy) / length));
+      const distance = Math.hypot(world.x - (ax + along * dx), world.y - (ay + along * dy));
+      if (distance < tolerance && (!best || distance < best.distance)) best = { edge, distance };
+    }
+    return best?.edge || null;
+  }
   function position(event: PointerEvent | WheelEvent) { const rect = canvas.getBoundingClientRect(); return { x: event.clientX - rect.left, y: event.clientY - rect.top }; }
   function pointerDown(event: PointerEvent) {
     if (event.button !== 0) return;
@@ -377,6 +405,10 @@ export function mount2D(canvas: HTMLCanvasElement, options: RendererOptions): Gr
     }
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     if (event.type !== 'pointercancel' && !previous.moved && previous.node) options.onOpen(previous.node);
+    else if (event.type !== 'pointercancel' && !previous.moved && options.onSuggestedClick) {
+      const edge = suggestedAt(previous.x, previous.y);
+      if (edge) options.onSuggestedClick(edge, event.clientX, event.clientY);
+    }
   }
   function leave() { if (!gesture) setHover(null); }
   function wheel(event: WheelEvent) { event.preventDefault(); const { x, y } = position(event); setZoom(scale * Math.exp(-event.deltaY * 0.0015), x, y); }

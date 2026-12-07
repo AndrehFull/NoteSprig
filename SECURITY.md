@@ -17,6 +17,8 @@ No guaranteed response time or bug bounty is offered.
 - Treat filesystem and Docker access as access to the vault. Notes are readable files on the server; the app does not provide end-to-end encryption for live data.
 - Offline notes and drafts remain in that browser's storage. Logging out clears the private app cache; clearing browser storage removes pending local drafts.
 - Use one app instance per vault. Separate user accounts, per-note permissions, and coordinated collaborative editing are not implemented.
-- External links, embedded media, and web views may contact external services when opened. AI integration is not implemented.
+- External links, embedded media, and web views may contact external services when opened. AI provider integration is not implemented.
+- Suggested links are computed on the server. The derived index in each vault's `.notesprig/index` contains word statistics, and optional embedding vectors, derived from note content. It is written with 0600 permissions, removed for trashed notes, included in full backups, and skipped with `--exclude-derived`. Treat it like the notes themselves.
+- When the owner enables meaning-based suggestions, the server downloads the model listed in `server/suggestions/models.json` from Hugging Face over HTTPS, with a generic user agent and redirects limited to the hosts listed there. The files are pinned to a commit and verified with SHA-256, and are loaded only from the local models folder. No note text is sent anywhere. Inference runs in a separate process with a memory limit.
 
 See [deployment](docs/deployment.md) for operational guidance and [third-party notices](THIRD_PARTY_NOTICES.md) for dependency information.

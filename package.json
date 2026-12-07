@@ -16,7 +16,8 @@
     "notices:check": "node scripts/third-party-notices.mjs --check",
     "check:i18n": "node scripts/check-i18n.mjs",
     "prepare:boards": "node scripts/prepare-board-assets.mjs",
-    "predev": "npm run prepare:boards"
+    "predev": "npm run prepare:boards",
+    "eval:suggestions": "node scripts/eval/suggestions-eval.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -80,5 +81,9 @@
     "@excalidraw/excalidraw": {
       "@radix-ui/react-tabs": "1.2.1"
     }
+  },
+  "optionalDependencies": {
+    "@huggingface/tokenizers": "0.2.0",
+    "onnxruntime-node": "1.30.0"
   }
 }

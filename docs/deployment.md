@@ -52,8 +52,34 @@ The image runs as UID 1000 with a read-only root filesystem, dropped capabilitie
 | `TRUST_PROXY` | Set to `1` only behind a trusted proxy; configured in Compose |
 | `NOTESPRIG_VAULTS_DIR` | Folder for additional vaults; defaults to `vaults` beside the default vault (`/data/vaults` in Docker) |
 | `NOTESPRIG_BACKUP_PASSWORD` | Backup tool password for unattended execution |
+| `NOTESPRIG_SUGGESTIONS` | Ceiling for suggested links: `on` (default), `mentions` (unlinked mentions only) or `off`. The interface chooses within this ceiling |
+| `NOTESPRIG_MODELS_DIR` | Folder for the optional embedding model; defaults to `models` beside the default vault (`/data/models` in Docker). Must not be inside a vault |
+| `NOTESPRIG_SEMANTIC_MAX_MB` | Memory limit for the optional embedding process (default 900). The process is stopped and paused after repeated overruns |
 
 Compose reads `.env`. Direct Node commands use environment variables exported by your shell. Keep `.env` and production credentials out of version control.
+
+## Suggested links requirements
+
+Unlinked mentions and similar notes (the default) run inside the API process. They need no download and add little memory: a lexical index of about the size of your note text, which is stored in each vault's `.notesprig/index`. A full rebuild of 1,000 notes takes a few seconds on one CPU core.
+
+Meaning-based suggestions are optional, and each vault owner turns them on in **Settings → Suggested links**. When enabled, the server does the following:
+
+- It downloads an approximately 150 MB model once from Hugging Face. The model is pinned to a commit and every file is verified with SHA-256. This is the only outbound request suggestions make.
+- It runs inference in a separate low-priority process that uses about 500–650 MB of memory while indexing. That process stops after five idle minutes.
+
+| Server | Recommendation |
+| --- | --- |
+| 1 GB RAM | Mentions and similar notes only (`NOTESPRIG_SUGGESTIONS=on`, meaning-based suggestions left off) |
+| 2 GB RAM or more | Meaning-based suggestions can be enabled |
+| amd64, arm64 | Supported. 32-bit systems are not |
+
+Indexing speed with the optional model is about 0.3–0.5 s per note on one core. It is the only slow step on large vaults; after that, only changed notes are processed. The app refuses to enable the model when less than 1 GB of memory is free (container limits are respected).
+
+For air-gapped hosts, fetch the model where internet is available and copy the folder into `NOTESPRIG_MODELS_DIR`. Copied files are verified at startup:
+
+```bash
+docker compose run --rm notesprig node server/models-fetch.mjs
+```
 
 ## HTTPS and Cloudflare
 
@@ -70,7 +96,7 @@ After connecting through HTTPS, verify login, note editing, attachments, history
 
 ## Encrypted backups
 
-A full backup includes notes, attachments, `.notesprig/`, and `.trash/`. Archives use AES-256-GCM with a key derived by scrypt. Store the password separately; a lost password cannot be recovered.
+A full backup includes notes, attachments, `.notesprig/`, and `.trash/`. The suggestion index in `.notesprig/index` is roughly as large as your note text. Add `--exclude-derived` to `backup.mjs create` to skip it, and it is rebuilt automatically after a restore. Archives use AES-256-GCM with a key derived by scrypt. Store the password separately; a lost password cannot be recovered.
 
 Install GNU tar and Node.js 22.12+ on the backup host. Pause writes for a consistent snapshot:
 

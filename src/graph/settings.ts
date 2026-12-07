@@ -17,6 +17,7 @@ export type GraphSettings = {
   pulses: boolean;
   glow: boolean;
   rotate: boolean;
+  suggested: boolean;
   labels: boolean;
   arrows: boolean;
   nodeSize: number;
@@ -30,7 +31,7 @@ export type GraphSettings = {
 
 export const defaultSettings: GraphSettings = {
   query: '', showTags: false, showUnresolved: true, showOrphans: true, showAttachments: false, depth: 1,
-  mode: '2d', colorBy: 'regions', sizeBy: 'influence', memory: true, pulses: true, glow: true, rotate: false,
+  mode: '2d', colorBy: 'regions', sizeBy: 'influence', memory: true, pulses: true, glow: true, rotate: false, suggested: false,
   labels: true, arrows: false, nodeSize: 4, linkWidth: 1, repulsion: 220, distance: 70,
   centerForce: 0.04, linkForce: 0.5, groups: [],
 };
@@ -77,7 +78,11 @@ export type RendererOptions = {
   onOpen: (node: KnowledgeNode) => void;
   onHover: (node: AnalyzedNode | null) => void;
   onZoom: (percent: number | null) => void;
+  /** Suggested links drawn as an overlay; never part of the layout, regions or ranking. */
+  suggested?: () => SuggestedEdge[];
+  onSuggestedClick?: (edge: SuggestedEdge, x: number, y: number) => void;
 };
+export type SuggestedEdge = { source: string; target: string; score: number };
 
 export type GraphController = {
   zoom(factor: number): void;

@@ -15,6 +15,15 @@ export function getEditorSelection(path: string) { const view = activeEditors.ge
     return null; const { from, to } = view.state.selection.main; return from === to ? null : { from, to, text: view.state.doc.sliceString(from, to) }; }
 export function insertIntoEditor(path: string, text: string) { const view = activeEditors.get(path); if (!view?.dom.isConnected)
     return false; view.dispatch(view.state.replaceSelection(text)); view.focus(); return true; }
+/** Current text of an open editor for this note, or null when none is mounted. */
+export function getEditorContent(path: string) { const view = activeEditors.get(path); return view?.dom.isConnected ? view.state.doc.toString() : null; }
+/** Apply a minimal change as a normal, undoable edit (Ctrl+Z reverts it). Returns false without an editor. */
+export function applyEditorChanges(path: string, change: { from: number; to: number; insert: string }) {
+    const view = activeEditors.get(path);
+    if (!view?.dom.isConnected || change.to > view.state.doc.length) return false;
+    view.dispatch({ changes: change, userEvent: 'input.suggestion', scrollIntoView: false });
+    return true;
+}
 const refreshLive = StateEffect.define<null>();
 type Options = {
     path: string;

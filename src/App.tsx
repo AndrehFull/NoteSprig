@@ -28,6 +28,9 @@ const BoardView = lazy(() => import('./boards/BoardView'));
 import RecoveryDialog from './boards/RecoveryDialog';
 import { BoardBoundary } from './components/BoardBoundary';
 const MarkdownEditor = lazy(() => import('./components/MarkdownEditor'));
+import { SuggestedLinks, type ToastMessage } from './components/SuggestedLinks';
+import { applyLink, defaultSuggestionSettings, makeRelatedChange, sendAction, suggestionsApi, undoLink } from './suggestions';
+import { SuggestionSettingsPanel } from './components/SuggestionSettings';
 import { CanvasView } from './components/CanvasView';
 import { AttachmentView, HistoryModal, TrashModal } from './components/Recovery';
 import { FileTree } from './components/FileTree';
@@ -43,6 +46,9 @@ type Tab = {
     pinned?: boolean;
 };
 type ModalState = {
+    kind: 'duplicates';
+    pairs: { a: string; b: string; score: number; overlap: number }[] | null;
+} | {
     kind: 'create';
     title: string;
 } | {
@@ -154,6 +160,25 @@ function App() {
     const [searchBusy, setSearchBusy] = useState(false);
     const [modal, setModal] = useState<ModalState>(null);
     const [notice, setNotice] = useState('');
+    const [toast, setToast] = useState<ToastMessage | null>(null);
+    const [suggestionCount, setSuggestionCount] = useState(0);
+    async function linkSuggestedPair(source: string, target: string) {
+        const ambiguous = notes.filter((note) => baseName(note.path).toLowerCase() === baseName(target).toLowerCase()).length > 1;
+        const result = await applyLink(docs, source, makeRelatedChange(target, relatedHeading, ambiguous)).catch((error: Error) => { setNotice(error.message); return null; });
+        if (!result) return false;
+        if (result === 'stale') { setNotice(t("This suggestion is out of date.")); return true; }
+        if (result === 'blocked') { setNotice(t("Resolve the conflict before linking.")); return false; }
+        if (result === 'unsaved') { setNotice(t("The link was added, but the note could not be saved yet.")); return false; }
+        setToast({ message: t("Linked {v0} to {v1}", { v0: baseName(source), v1: baseName(target) }), action: { label: t("Undo"), run: async () => { if (!await undoLink(docs, result)) setNotice(t("Can't undo: the note changed since.")); } } });
+        void suggestionsApi.event({ type: 'linked', group: 'bridges', source, target }).catch(() => {});
+        void refreshNotes();
+        return true;
+    }
+    async function dismissSuggestedPair(source: string, target: string) {
+        try { await sendAction({ route: 'dismiss', method: 'POST', body: { source, target, kind: 'similar' } }); return true; }
+        catch (error) { setNotice((error as Error).message); return false; }
+    }
+    useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(null), 8000); return () => clearTimeout(timer); }, [toast]);
     const [bookmarks, setBookmarks] = useState(() => storedList('notesprig.bookmarks'));
     const [vaults, setVaults] = useState<VaultEntry[]>([]);
     const [vaultId, setVaultId] = useState('');
@@ -166,6 +191,7 @@ function App() {
     const [leftWidth, setLeftWidth] = useState(() => readSidebarWidth('notesprig.leftWidth', 247));
     const [rightWidth, setRightWidth] = useState(() => readSidebarWidth('notesprig.rightWidth', 266));
     const [vaultSettings, setVaultSettings] = useState<VaultSettings>(defaultVaultSettings);
+    const relatedHeading = vaultSettings.relatedHeading || (String(vaultSettings.contentLanguage || '').startsWith('pt') ? '## Relacionadas' : '## Related');
     const [importing, setImporting] = useState(false);
     const [importProgress, setImportProgress] = useState('');
     const importInput = useRef<HTMLInputElement>(null);
@@ -832,10 +858,12 @@ function App() {
         setHistory((current) => ({ ...current, index }));
         void openNote(history.paths[index], false);
     }
-    const backlinks = useMemo(() => context ? notes.filter((note) => note.path !== context.path && note.links.some((link) => {
+    // Depends on the path only: recomputing on every keystroke resolved every link in the vault.
+    const contextPathForLinks = context?.path;
+    const backlinks = useMemo(() => contextPathForLinks ? notes.filter((note) => note.path !== contextPathForLinks && note.links.some((link) => {
         const candidates = resolveTargets(link.target, note.path, notes, link.kind);
-        return candidates.length === 1 && candidates[0].path === context.path;
-    })) : [], [context, notes]);
+        return candidates.length === 1 && candidates[0].path === contextPathForLinks;
+    })) : [], [contextPathForLinks, notes]);
     const headings = useMemo(() => (context?.content.replace(/```[^]*?```|~~~[^]*?~~~/g, '') || '').split('\n').map((line) => line.match(/^(#{1,6})\s+(.+?)\s*#*$/)).filter((match): match is RegExpMatchArray => Boolean(match)), [context?.content]);
     const tagCounts = useMemo(() => {
         const result = new Map<string, number>();
@@ -848,6 +876,8 @@ function App() {
         {id:'recovery',label:t('Private recovery'),run:()=>setModal({kind:'private-recovery'})},
         { id: 'graph', label: t("Graph: open global view"), shortcut: 'Ctrl+G', run: () => showGraph() },
         { id: 'local', label: t("Graph: open this note's local graph"), run: () => showGraph(true) },
+        { id: 'duplicates', label: t("Find possible duplicate notes"), run: () => { setModal({ kind: 'duplicates', pairs: null }); void suggestionsApi.duplicates().then((pairs) => setModal((current) => current?.kind === 'duplicates' ? { kind: 'duplicates', pairs } : current)).catch((error: Error) => { setModal(null); setNotice(error.message); }); } },
+        { id: 'suggestions', label: t("Show suggested links"), run: () => { setRightOpen(true); setRightTab('links'); setTimeout(() => document.querySelector<HTMLElement>('.suggested-links h3')?.focus(), 80); } },
         { id: 'new', label: t("Create new note"), shortcut: 'Ctrl+N', run: () => setModal({ kind: 'create', title: '' }) },
         { id: 'open', label: t("Open a note"), shortcut: 'Ctrl+O', run: () => setModal({ kind: 'switcher' }) },
         { id: 'daily', label: t("Open today's daily note"), run: () => { void dailyNote(); } },
@@ -892,7 +922,7 @@ function App() {
                 if (!(await docs.save(path)))
                     throw new Error(t("Could not sync the property."));
                 await refreshNotes();
-            }}/> : tab.kind === 'web' && tab.path ? <WebView initialUrl={tab.path}/> : isGraph ? <><div className="graph-toolbar"><div><Network size={16}/><span>{tab.kind === 'local' ? t("Connections for {v0}", { v0: baseName(tab.path || '') }) : t("All notes in the vault")}</span></div><div><button className={`mode-button ${tab.kind === 'graph' ? 'active' : ''}`} onClick={() => showGraph()}>{t("Global")}</button><button className={`mode-button ${tab.kind === 'local' ? 'active' : ''}`} onClick={() => showGraph(true)} disabled={!contextPath}>{t("Local")}</button></div></div><GraphView key={tab.id} notes={notes} files={treeFiles} focusPath={tab.kind === 'local' ? tab.path : undefined} onOpen={openGraphNode}/></> : tab.kind === 'canvas' && active ? <><div className="board-notice legacy-canvas-notice" role="status">{t("This file uses the legacy Canvas format.")} <button onClick={() => void convertLegacyCanvas(active.path).catch((error: Error) => setNotice(translateMessage(error.message)))}>{t("Convert to new Canvas")}</button></div><CanvasView key={active.path} path={active.path} value={active.content} onChange={(value) => docs.edit(active.path, value)} files={treeFiles} onOpen={(path) => void openNote(path)} onNotice={setNotice} onLink={(target, origin, kind) => void openLink(target, origin, kind)} onUpload={async (files) => {
+            }}/> : tab.kind === 'web' && tab.path ? <WebView initialUrl={tab.path}/> : isGraph ? <><div className="graph-toolbar"><div><Network size={16}/><span>{tab.kind === 'local' ? t("Connections for {v0}", { v0: baseName(tab.path || '') }) : t("All notes in the vault")}</span></div><div><button className={`mode-button ${tab.kind === 'graph' ? 'active' : ''}`} onClick={() => showGraph()}>{t("Global")}</button><button className={`mode-button ${tab.kind === 'local' ? 'active' : ''}`} onClick={() => showGraph(true)} disabled={!contextPath}>{t("Local")}</button></div></div><GraphView key={tab.id} notes={notes} files={treeFiles} focusPath={tab.kind === 'local' ? tab.path : undefined} onOpen={openGraphNode} onSuggestedLink={linkSuggestedPair} onSuggestedDismiss={dismissSuggestedPair}/></> : tab.kind === 'canvas' && active ? <><div className="board-notice legacy-canvas-notice" role="status">{t("This file uses the legacy Canvas format.")} <button onClick={() => void convertLegacyCanvas(active.path).catch((error: Error) => setNotice(translateMessage(error.message)))}>{t("Convert to new Canvas")}</button></div><CanvasView key={active.path} path={active.path} value={active.content} onChange={(value) => docs.edit(active.path, value)} files={treeFiles} onOpen={(path) => void openNote(path)} onNotice={setNotice} onLink={(target, origin, kind) => void openLink(target, origin, kind)} onUpload={async (files) => {
                 const paths: string[] = [];
                 for (const file of files) {
                     const path = `${vaultSettings.attachmentFolder ? `${vaultSettings.attachmentFolder}/` : ''}${file.name}`;
@@ -1001,7 +1031,7 @@ function App() {
       </main>
       {secondaryTab && <><div className="pane-divider"/><main className={`editor-workspace secondary-pane ${focusedGroup === 'secondary' ? 'focused-pane' : ''}`} onPointerDownCapture={() => focusGroup('secondary')}><div className="workspace-tabbar"><select aria-label={t("Secondary pane tab")} value={secondaryTab} onChange={(event) => setSecondaryTab(event.target.value)}>{tabs.map((item) => <option key={item.id} value={item.id}>{item.path ? baseName(item.path) : item.kind === 'graph' ? t("Global graph") : t("New tab")}</option>)}</select><button className="icon-button right-toggle" aria-label={t("Close split")} onClick={() => { setSecondaryTab(null); focusGroup('primary'); }}><X size={16}/></button></div>{renderContent(tabs.find((item) => item.id === secondaryTab) || globalGraph, 'secondary')}</main></>}
       </div>
-      {rightOpen && <aside className="right-sidebar" aria-label={t("Connections panel")}><SidebarResizer side="right" width={rightWidth} onResize={setRightWidth}/><div className="sidebar-tabs"><button className={rightTab === 'links' ? 'active' : ''} onClick={() => setRightTab('links')} title={t("Backlinks and local graph")} aria-label={t("Backlinks and local graph")}><Link2 size={17}/></button><button className={rightTab === 'outline' ? 'active' : ''} onClick={() => setRightTab('outline')} title={t("Note outline")} aria-label={t("Note outline")}><ListTree size={17}/></button><button className={rightTab === 'tags' ? 'active' : ''} onClick={() => setRightTab('tags')} title={t("Tags")} aria-label={t("Tags")}><Tag size={17}/></button></div><div className="right-sidebar-scroll">
+      {rightOpen && <aside className="right-sidebar" aria-label={t("Connections panel")}><SidebarResizer side="right" width={rightWidth} onResize={setRightWidth}/><div className="sidebar-tabs"><button className={rightTab === 'links' ? 'active' : ''} onClick={() => setRightTab('links')} title={t("Backlinks and local graph")} aria-label={t("Backlinks and local graph")}><Link2 size={17}/>{suggestionCount > 0 && <span className="tab-badge" aria-label={t("{v0} suggested links", { v0: suggestionCount })}>{suggestionCount}</span>}</button><button className={rightTab === 'outline' ? 'active' : ''} onClick={() => setRightTab('outline')} title={t("Note outline")} aria-label={t("Note outline")}><ListTree size={17}/></button><button className={rightTab === 'tags' ? 'active' : ''} onClick={() => setRightTab('tags')} title={t("Tags")} aria-label={t("Tags")}><Tag size={17}/></button></div><div className="right-sidebar-scroll">
         {rightTab === 'tags' ? <section className="detail-section"><h3>{t("Tags") + " "}<span>{tagCounts.length}</span></h3>{tagCounts.map(([tag, count]) => <button className="tag-item" key={tag} onClick={() => showSearch(`#${tag}`)}><Hash size={13}/><span>{tag}</span><small>{count}</small></button>)}{!tagCounts.length && <p className="detail-empty">{t("Add #tags to notes to organize your vault.")}</p>}</section> : rightTab === 'outline' ? <section className="detail-section"><h3>{t("Outline")}</h3>{headings.map((heading, index) => <button key={index} className="outline-item" style={{ paddingLeft: (heading[1].length - 1) * 12 + 8 }} onClick={async () => {
                         if (context) {
                             await openNote(context.path);
@@ -1011,6 +1041,7 @@ function App() {
                     }}>{heading[2]}</button>)}{!headings.length && <p className="detail-empty">{t("Note headings will appear here.")}</p>}</section> : <>
           <section className="detail-section local-graph-section"><h3>{t("Local graph")}<button className="mini-icon" aria-label={t("Expand local graph")} disabled={!context} onClick={() => showGraph(true)}><Network size={15}/></button></h3>{context ? <GraphView key={context.path} notes={notes} files={treeFiles} focusPath={context.path} compact onOpen={openGraphNode}/> : <p className="detail-empty">{t("Open a note to see nearby connections.")}</p>}</section>
           <section className="detail-section"><h3>{t("Backlinks") + " "}<span className="count-badge">{backlinks.length}</span></h3>{backlinks.map((note) => <button className="backlink-item" key={note.path} onClick={() => void openNote(note.path)}><FileText size={13}/><span>{baseName(note.path)}<small>{note.path}</small></span></button>)}{!backlinks.length && <p className="detail-empty">{t("No links to") + " "}{context ? `“${baseName(context.path)}”` : t("an open note")}.</p>}</section>
+          {context && context.kind === 'markdown' && <SuggestedLinks key={`${vaultId}:${context.path}`} path={context.path} notes={notes} content={context.content} dirty={Boolean((context as { dirty?: boolean }).dirty)} online={!docs.offline} settings={{ ...defaultSuggestionSettings, ...(vaultSettings.suggestions || {}) }} relatedHeading={relatedHeading} docs={docs} editorOpen={(viewModes[`primary:${selectedTab}`] || viewModes[selectedTab] || 'live') !== 'read'} onOpen={(target) => void openNote(target)} onToast={setToast} onCount={setSuggestionCount}/>}
           {context && <><section className="detail-section"><h3>{t("Outgoing links") + " "}<span className="count-badge">{context.links.length}</span></h3>{context.links.map((link, index) => <button className="outgoing-link" key={`${link.target}-${index}`} onClick={() => void openLink(link.target, context.path, link.kind)}><Link2 size={13}/><span>{link.target}</span></button>)}{!context.links.length && <p className="detail-empty">{t("This note has no links yet.")}</p>}</section><section className="detail-section"><h3>{t("Properties")}</h3>{context.propertyError && <p className="form-error">{translateMessage(context.propertyError)}</p>}{Object.entries(context.properties || {}).map(([key, value]) => <div className="property-row" key={key}><span>{key}</span><strong>{Array.isArray(value) ? value.join(', ') : String(value)}</strong></div>)}<button className="text-action" onClick={() => setModal({ kind: 'properties', note: context })}><Plus size={13}/>{" " + t("Edit properties")}</button></section></>}
         </>}
       </div></aside>}
@@ -1095,7 +1126,9 @@ function App() {
                 }
             }}>{t("Save as copy")}</button></div></Modal>}
     {(modal?.kind === 'commands' || modal?.kind === 'switcher') && <CommandPicker title={modal.kind === 'commands' ? t("Search commands\u2026") : t("Open a note\u2026")} choices={modal.kind === 'commands' ? commands : notes.map((note) => ({ id: note.path, label: baseName(note.path), detail: note.path, run: () => { void openNote(note.path); } }))} onClose={() => setModal(null)}/>}
-    {modal?.kind === 'settings' && <Modal onClose={() => setModal(null)}><div className="modal-heading"><h2>{t("Settings")}</h2><button className="icon-button" aria-label={t("Close settings")} onClick={() => setModal(null)}><X size={18}/></button></div><LanguageSelector /><button onClick={()=>setModal({kind:"private-recovery"})}>{t("Private recovery")}</button><label className="settings-row">{t("Appearance")}<select aria-label={t("Appearance")} value={theme} onChange={(event) => setTheme(event.target.value)}><option value="dark">{t("Dark")}</option><option value="light">{t("Light")}</option></select></label><label className="settings-row">{t("Comfortable reading width")}<input type="checkbox" checked={readableWidth} onChange={(event) => setReadableWidth(event.target.checked)}/></label><PasswordSettings/><details className="settings-detail"><summary>{t("Files and daily notes")}</summary>{([['dailyFolder', t("Daily notes folder")], ['dailyFormat', t("Date format")], ['dailyTemplate', t("Daily note template")], ['templatesFolder', t("Templates folder")], ['attachmentFolder', t("Attachments folder")]] as const).map(([key, label]) => <label className="settings-field" key={key}>{label}<input aria-label={label} value={vaultSettings[key]} onChange={(event) => setVaultSettings((current) => ({ ...current, [key]: event.target.value }))} onBlur={() => { void api.setSettings(vaultSettings).then(() => setLocal(scopedKey('settings'), vaultSettings)).catch((error: Error) => setNotice(error.message)); }}/></label>)}</details><div className="settings-actions"><button className="quiet-button" onClick={() => { window.location.href = exportUrl(); }}>{t("Export vault ZIP")}</button><button className="quiet-button" onClick={() => zipInput.current?.click()}>{t("Import ZIP")}</button></div><p className="muted small">{t("Appearance is saved in this browser. Daily notes, templates, and attachments use vault settings. Drafts and previously opened documents are available offline on this device.")}</p></Modal>}
+    {modal?.kind === 'duplicates' && <Modal onClose={() => setModal(null)}><div className="modal-heading"><h2>{t("Possible duplicate notes")}</h2><button className="icon-button" aria-label={t("Close")} onClick={() => setModal(null)}><X size={18}/></button></div>{modal.pairs === null ? <p className="muted" role="status">{t("Looking for notes with nearly the same text…")}</p> : modal.pairs.length ? <ul className="duplicate-list">{modal.pairs.map((pair) => <li key={`${pair.a}|${pair.b}`}><button className="text-action" onClick={() => { setModal(null); void openNote(pair.a); }}>{pair.a}</button><span className="muted small">{t("{v0}% of the text is the same as", { v0: Math.round(pair.overlap * 100) })}</span><button className="text-action" onClick={() => { setModal(null); void openNote(pair.b); }}>{pair.b}</button></li>)}</ul> : <p className="muted">{t("No duplicate notes found.")}</p>}</Modal>}
+    {modal?.kind === 'settings' && <Modal onClose={() => setModal(null)}><div className="modal-heading"><h2>{t("Settings")}</h2><button className="icon-button" aria-label={t("Close settings")} onClick={() => setModal(null)}><X size={18}/></button></div><LanguageSelector /><button onClick={()=>setModal({kind:"private-recovery"})}>{t("Private recovery")}</button><label className="settings-row">{t("Appearance")}<select aria-label={t("Appearance")} value={theme} onChange={(event) => setTheme(event.target.value)}><option value="dark">{t("Dark")}</option><option value="light">{t("Light")}</option></select></label><label className="settings-row">{t("Comfortable reading width")}<input type="checkbox" checked={readableWidth} onChange={(event) => setReadableWidth(event.target.checked)}/></label><PasswordSettings/><details className="settings-detail"><summary>{t("Files and daily notes")}</summary>{([['dailyFolder', t("Daily notes folder")], ['dailyFormat', t("Date format")], ['dailyTemplate', t("Daily note template")], ['templatesFolder', t("Templates folder")], ['attachmentFolder', t("Attachments folder")]] as const).map(([key, label]) => <label className="settings-field" key={key}>{label}<input aria-label={label} value={vaultSettings[key]} onChange={(event) => setVaultSettings((current) => ({ ...current, [key]: event.target.value }))} onBlur={() => { void api.setSettings(vaultSettings).then(() => setLocal(scopedKey('settings'), vaultSettings)).catch((error: Error) => setNotice(error.message)); }}/></label>)}</details><SuggestionSettingsPanel settings={vaultSettings} onNotice={setNotice} onChange={(next) => { setVaultSettings(next); void api.setSettings(next).then(() => setLocal(scopedKey('settings'), next)).catch((error: Error) => setNotice(error.message)); }}/><div className="settings-actions"><button className="quiet-button" onClick={() => { window.location.href = exportUrl(); }}>{t("Export vault ZIP")}</button><button className="quiet-button" onClick={() => zipInput.current?.click()}>{t("Import ZIP")}</button></div><p className="muted small">{t("Appearance is saved in this browser. Daily notes, templates, and attachments use vault settings. Drafts and previously opened documents are available offline on this device.")}</p></Modal>}
+    {toast && <div className={`toast action-toast ${notice ? "stacked" : ""}`} role="status"><span>{toast.message}</span>{toast.action && <button className="toast-action" onClick={() => { const action = toast.action!; setToast(null); void action.run(); }}>{toast.action.label}</button>}<button onClick={() => setToast(null)} aria-label={t("Dismiss notice")}><X size={15}/></button></div>}
     {notice && <div className="toast" role="status"><span>{translateMessage(notice)}</span><button onClick={() => setNotice('')} aria-label={t("Dismiss notice")}><X size={15}/></button></div>}
   </div>;
 }
