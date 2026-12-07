@@ -4,6 +4,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-07
+
 After upgrading, a new **Suggested links** section appears in the right sidebar. It runs locally and changes nothing until you click Link.
 
 ### Added
@@ -22,6 +24,7 @@ After upgrading, a new **Suggested links** section appears in the right sidebar.
 
 - Graph force settings (repulsion, link force, link distance, center force) now move the layout immediately instead of being ignored until the graph was rebuilt.
 - Graph labels no longer overlap: more influential notes keep their label and others appear as you zoom in.
+- Typing no longer lags in large vaults: backlinks were recalculated on every keystroke, link resolution scanned the whole vault for each link, and the file tree re-rendered on every edit.
 
 ## 0.2.0 — 2026-11-21
 
