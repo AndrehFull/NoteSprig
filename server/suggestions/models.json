@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "models": {
+    "bekko-a25m": {
+      "label": "Bekko Embedding v1 a25m (int8)",
+      "licence": "MIT",
+      "repository": "hotchpotch/bekko-embedding-v1-a25m",
+      "revision": "44f0b8af0f487acd0ccf1a7cb7ae7a29a6dfc09c",
+      "dimensions": 384,
+      "pooling": "mean",
+      "maxTokens": 512,
+      "hosts": ["huggingface.co", "*.huggingface.co", "*.hf.co"],
+      "files": [
+        { "path": "config.json", "size": 1749, "sha256": "1719a7afae7032fd3b1320af2673740a17ac5fa7e6a12bb5b09e2611bfe8305a" },
+        { "path": "tokenizer.json", "size": 34363442, "sha256": "8bd47075711f75a143d1b78e01a41cc65c1c591b00d3cfeffc23db07adce1392" },
+        { "path": "tokenizer_config.json", "size": 46634, "sha256": "2ee40d1066ac855e1ea38ac422dbe1f3ddf84c9d415e79272adce569668f3de4" },
+        { "path": "special_tokens_map.json", "size": 1051, "sha256": "6e3204c5a4004719c185007a745d1940471a6fb02521cfa0a00306dbb6bc5903" },
+        { "path": "onnx/model_quint8_avx2_not_recommended.onnx", "arch": "x64", "size": 124034810, "sha256": "0048a14dfdc9adc105920810e4faa467ce66b5311f863ebb5e22cf4842e09c3b" },
+        { "path": "onnx/model_qint8_arm64_not_recommended.onnx", "arch": "arm64", "size": 123979898, "sha256": "9e173e2a846012fba99c1d9fb3e7b38cc860d142dd20baa78ca42fadde51667a" }
+      ]
+    }
+  }
+}

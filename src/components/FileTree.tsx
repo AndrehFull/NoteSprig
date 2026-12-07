@@ -1,5 +1,5 @@
 import { t, getLocale } from '../i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen, Image, Table2, LayoutDashboard } from 'lucide-react';
 import type { NoteSummary } from '../types';
 import { baseName } from '../knowledge';
@@ -12,7 +12,7 @@ type TreeEntry = {
     children: Map<string, TreeEntry>;
     note?: NoteSummary;
 };
-export function FileTree({ notes, activePath, onOpen, onAction, onMove }: {
+function FileTreeView({ notes, activePath, onOpen, onAction, onMove }: {
     notes: NoteSummary[];
     activePath?: string;
     onOpen: (path: string) => void;
@@ -101,4 +101,19 @@ export function FileTree({ notes, activePath, onOpen, onAction, onMove }: {
                         onAction?.(action, menu.entry.path, !menu.entry.note);
                     setMenu(null);
                 }}>{label}</button>)}</div>}</>;
+}
+
+type FileTreeProps = Parameters<typeof FileTreeView>[0];
+const MemoFileTree = memo(FileTreeView);
+/**
+ * The tree only re-renders when the file list or the active note changes (not on every keystroke).
+ * Callbacks go through a ref, so clicks always run the parent's latest handlers.
+ */
+export function FileTree(props: FileTreeProps) {
+    const latest = useRef(props);
+    latest.current = props;
+    const onOpen = useCallback<FileTreeProps['onOpen']>((...args) => latest.current.onOpen(...args), []);
+    const onAction = useCallback((action: string, path: string, folder: boolean) => latest.current.onAction?.(action, path, folder), []);
+    const onMove = useCallback((from: string, to: string) => latest.current.onMove?.(from, to), []);
+    return <MemoFileTree notes={props.notes} activePath={props.activePath} onOpen={onOpen} onAction={props.onAction && onAction} onMove={props.onMove && onMove}/>;
 }

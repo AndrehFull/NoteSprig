@@ -13,11 +13,13 @@ Full upstream license and notice texts are preserved in [THIRD_PARTY_LICENSES.tx
 - **elkjs** is a transitive Mermaid dependency offered under EPL-2.0 OR GPL-3.0-or-later; NoteSprig distributes it under EPL-2.0. The locked version's source is [kieler/elkjs 0.12.1](https://github.com/kieler/elkjs/tree/0.12.1), with the underlying Java layout implementation in [Eclipse ELK](https://github.com/eclipse-elk/elk). Preserve its license and source availability information when distributing it; an MIT license on this project does not relicense elkjs.
 - **DOMPurify** is offered under `MPL-2.0 OR Apache-2.0`. Both license texts supplied by the package are retained.
 - **KaTeX** includes the mathematical fonts used by the interface. Its supplied license text is retained with the package's notices.
+- **onnxruntime-node** (MIT) and **@huggingface/tokenizers** (Apache-2.0) are optional server dependencies used only when the owner enables meaning-based suggestions. Container images keep only the onnxruntime binary for their own platform.
+- **Embedding models are not distributed.** When meaning-based suggestions are enabled, the server downloads the model listed in `server/suggestions/models.json` from its upstream repository, pinned to a commit and verified file by file. Bekko Embedding v1 a25m (int8): [hotchpotch/bekko-embedding-v1-a25m](https://huggingface.co/hotchpotch/bekko-embedding-v1-a25m/tree/44f0b8af0f487acd0ccf1a7cb7ae7a29a6dfc09c), MIT.
 - **khroma** omits a license field in its published package metadata. Its included `license` file explicitly states MIT and is used as the inventory source.
 
 The distributed npm components are not patched by NoteSprig; bundling and minification do not change their license ownership. If you modify or redistribute a component, review its applicable source and notice requirements. Container images additionally contain Node.js and Debian packages with their own licenses and notices.
 
-## Locked runtime packages (317)
+## Locked runtime packages (334)
 
 | Package | Version | License |
 | --- | --- | --- |
@@ -59,6 +61,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `@floating-ui/dom` | 1.8.0 | MIT |
 | `@floating-ui/react-dom` | 2.1.9 | MIT |
 | `@floating-ui/utils` | 0.2.12 | MIT |
+| `@huggingface/tokenizers` | 0.2.0 | Apache-2.0 |
 | `@iconify/types` | 2.0.0 | MIT |
 | `@iconify/utils` | 3.1.7 | MIT |
 | `@img/colour` | 1.1.0 | MIT |
@@ -153,6 +156,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `@types/trusted-types` | 2.0.7 | MIT |
 | `@upsetjs/venn.js` | 2.0.0 | MIT |
 | `accessor-fn` | 1.5.3 | MIT |
+| `adm-zip` | 0.6.1 | MIT |
 | `anymatch` | 3.1.3 | ISC |
 | `aria-hidden` | 1.2.6 | MIT |
 | `binary-extensions` | 2.3.0 | MIT |
@@ -218,13 +222,18 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `dagre-d3-es` | 7.0.14 | MIT |
 | `data-bind-mapper` | 1.0.3 | MIT |
 | `dayjs` | 1.11.23 | MIT |
+| `define-data-property` | 1.1.4 | MIT |
+| `define-properties` | 1.2.1 | MIT |
 | `delaunator` | 5.1.0 | ISC |
 | `detect-libc` | 2.1.2 | Apache-2.0 |
 | `detect-node-es` | 1.1.0 | MIT |
 | `dompurify` | 3.4.18 | (MPL-2.0 OR Apache-2.0) |
 | `elkjs` | 0.12.1 | EPL-2.0 OR GPL-3.0-or-later |
+| `es-define-property` | 1.0.1 | MIT |
+| `es-errors` | 1.3.0 | MIT |
 | `es-toolkit` | 1.53.1 | MIT |
 | `es6-promise-pool` | 2.5.0 | MIT |
+| `escape-string-regexp` | 4.0.0 | MIT |
 | `fastdom` | 1.0.12 | MIT |
 | `fflate` | 0.8.3 | MIT |
 | `fill-range` | 7.1.1 | MIT |
@@ -233,8 +242,12 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `fuzzy` | 0.1.3 | MIT |
 | `get-nonce` | 1.0.1 | MIT |
 | `glob-parent` | 5.1.2 | ISC |
+| `global-agent` | 4.1.8 | BSD-3-Clause |
+| `globalthis` | 1.0.4 | MIT |
 | `glur` | 1.1.2 | MIT |
+| `gopd` | 1.2.0 | MIT |
 | `hachure-fill` | 0.5.2 | MIT |
+| `has-property-descriptors` | 1.0.2 | MIT |
 | `highlight.js` | 11.12.0 | BSD-3-Clause |
 | `iconv-lite` | 0.6.3 | MIT |
 | `image-blob-reduce` | 3.0.1 | MIT |
@@ -263,6 +276,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `lucide-react` | 1.77.0 | ISC |
 | `marked` | 16.4.2 | MIT |
 | `marked` | 18.2.1 | MIT |
+| `matcher` | 4.0.0 | MIT |
 | `mermaid` | 11.17.2 | MIT |
 | `mermaid` | 12.3.0 | MIT |
 | `multimath` | 2.0.0 | MIT |
@@ -275,6 +289,9 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `ngraph.random` | 1.2.0 | BSD-3-Clause |
 | `normalize-path` | 3.0.0 | MIT |
 | `object-assign` | 4.1.1 | MIT |
+| `object-keys` | 1.1.1 | MIT |
+| `onnxruntime-common` | 1.30.0 | MIT |
+| `onnxruntime-node` | 1.30.0 | MIT |
 | `open-color` | 1.9.1 | MIT |
 | `package-manager-detector` | 1.9.0 | MIT |
 | `pako` | 2.0.3 | (MIT AND Zlib) |
@@ -306,6 +323,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `sass` | 1.51.0 | MIT |
 | `scheduler` | 0.28.0 | MIT |
 | `semver` | 7.8.6 | ISC |
+| `serialize-error` | 8.1.0 | MIT |
 | `sharp` | 0.35.5 | Apache-2.0 |
 | `shebang-command` | 2.0.0 | MIT |
 | `shebang-regex` | 3.0.0 | MIT |
@@ -323,6 +341,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `ts-dedent` | 2.3.0 | MIT |
 | `tslib` | 2.9.1 | 0BSD |
 | `tunnel-rat` | 0.1.2 | MIT |
+| `type-fest` | 0.20.2 | (MIT OR CC0-1.0) |
 | `use-callback-ref` | 1.3.3 | MIT |
 | `use-sidecar` | 1.1.3 | MIT |
 | `use-sync-external-store` | 1.7.0 | MIT |

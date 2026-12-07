@@ -214,7 +214,22 @@ export function mount3D(options: RendererOptions): GraphController {
 
 
 
+  // Suggested links overlay: dashed segments updated every simulation tick, outside the force layout.
+  const overlayMaterial = new THREE.LineDashedMaterial({ color: theme.dark ? 0xd9d3c7 : 0x5f5a69, dashSize: 4, gapSize: 3, transparent: true, opacity: 0.55 });
+  const overlay = new THREE.LineSegments(new THREE.BufferGeometry(), overlayMaterial);
+  overlay.frustumCulled = false;
+  graph.scene().add(overlay);
+  function updateOverlay() {
+    const edges = (options.suggested?.() || []).filter((edge) => nodeById.has(edge.source) && nodeById.has(edge.target));
+    const positions = new Float32Array(edges.length * 6);
+    edges.forEach((edge, index) => { const a = nodeById.get(edge.source)!, b = nodeById.get(edge.target)!; positions.set([a.x || 0, a.y || 0, a.z || 0, b.x || 0, b.y || 0, b.z || 0], index * 6); });
+    overlay.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    overlay.computeLineDistances();
+    overlay.visible = edges.length > 0;
+  }
+
   graph
+    .onEngineTick(updateOverlay)
     .backgroundColor(theme.background)
     .showNavInfo(false)
     .nodeId('id')
@@ -248,7 +263,7 @@ export function mount3D(options: RendererOptions): GraphController {
     graph.width(entry.contentRect.width).height(entry.contentRect.height);
   });
   resize.observe(host);
-  const themeObserver = new MutationObserver(() => { theme = readTheme(); applyAtmosphere(); repaint(); });
+  const themeObserver = new MutationObserver(() => { theme = readTheme(); overlayMaterial.color.set(theme.dark ? 0xd9d3c7 : 0x5f5a69); applyAtmosphere(); repaint(); });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   // Labels are DOM elements: hide the lower-priority one whenever two overlap on screen.
   const declutter = window.setInterval(() => {
@@ -274,7 +289,7 @@ export function mount3D(options: RendererOptions): GraphController {
       graph.cameraPosition({ x: target.x + (camera.x - target.x) / factor, y: target.y + (camera.y - target.y) / factor, z: target.z + (camera.z - target.z) / factor }, undefined, reduced ? 0 : 280);
     },
     fit() { graph.zoomToFit(reduced ? 0 : 600, 50); },
-    refresh() { applyRotation(); repaint(); graph.linkDirectionalArrowLength(graph.linkDirectionalArrowLength()); },
+    refresh() { applyRotation(); repaint(); updateOverlay(); graph.linkDirectionalArrowLength(graph.linkDirectionalArrowLength()); },
     forces() { applyForces(); graph.d3ReheatSimulation(); },
     highlightRegion(next) { region = next; repaint(); },
     dispose() {
@@ -289,7 +304,7 @@ export function mount3D(options: RendererOptions): GraphController {
       graph._destructor();
       for (const visual of visuals.values()) { visual.material.dispose(); visual.element.remove(); }
       for (const visual of visuals.values()) visual.haloMaterial.dispose();
-      geometry.dispose(); tagGeometry.dispose(); fileGeometry.dispose(); halo.dispose();
+      geometry.dispose(); tagGeometry.dispose(); fileGeometry.dispose(); halo.dispose(); overlay.geometry.dispose(); overlayMaterial.dispose();
       host.replaceChildren();
     },
   };

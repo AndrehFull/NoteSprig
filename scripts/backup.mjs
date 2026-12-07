@@ -73,7 +73,9 @@ async function createBackup() {
     const temporary = `${output}.${randomBytes(8).toString('hex')}.tmp`;
     const handle = await open(temporary, 'wx', 0o600);
     const salt = randomBytes(16), iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', scryptSync(password, salt, 32), iv);
-    const process = spawn('tar', ['-czf', '-', '-C', root, '.'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    // --exclude-derived skips regenerable data (the suggestion index); it is rebuilt after a restore.
+    const derived = args.includes('--exclude-derived') ? ['--exclude=./.notesprig/index', '--exclude=./.notesprig/index/*'] : [];
+    const process = spawn('tar', ['-czf', '-', ...derived, '-C', root, '.'], { stdio: ['ignore', 'pipe', 'pipe'] });
     let diagnostic = '';
     process.stderr.on('data', (chunk) => {
         if (diagnostic.length < 4096)
@@ -168,7 +170,7 @@ try {
     else if (action === 'restore')
         await restoreBackup();
     else
-        throw new Error('Usage: node scripts/backup.mjs create --vault PATH --output FILE.obak | restore --input FILE.obak --vault EMPTY_DIRECTORY');
+        throw new Error('Usage: node scripts/backup.mjs create --vault PATH --output FILE.obak [--exclude-derived] | restore --input FILE.obak --vault EMPTY_DIRECTORY');
 }
 catch (error) {
     console.error(error.message);

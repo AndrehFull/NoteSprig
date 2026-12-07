@@ -2,6 +2,9 @@ import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Vault } from './vault.mjs';
 import { Boards } from './boards.mjs';
+import { SuggestionService } from './suggestions/service.mjs';
+import { SemanticRuntime } from './suggestions/semantic.mjs';
+import { modelsDirectory } from './suggestions/models.mjs';
 
 /** Display metadata lives inside each vault so a backup or moved folder keeps its name. */
 const METADATA = '.notesprig/vault.json';
@@ -27,7 +30,9 @@ export function vaultFolder(name, taken) {
  * under the vaults directory. Each vault keeps its own files, history, trash, and reference identity.
  */
 export class VaultRegistry {
-  constructor(defaultDir, vaultsDir) { this.defaultDir = path.resolve(defaultDir); this.vaultsDir = path.resolve(vaultsDir); this.entries = new Map(); this.queue = Promise.resolve(); }
+  constructor(defaultDir, vaultsDir) { this.defaultDir = path.resolve(defaultDir); this.vaultsDir = path.resolve(vaultsDir); this.entries = new Map(); this.queue = Promise.resolve(); this.started = false;
+    try { this.semanticRuntime = new SemanticRuntime(modelsDirectory(this.defaultDir, this.vaultsDir)); } catch (error) { this.semanticRuntime = new SemanticRuntime(null, { problem: error.message }); }
+  }
   async initialize() {
     await this.open(this.defaultDir, null, 'My vault');
     const folders = await readdir(this.vaultsDir, { withFileTypes: true }).catch((error) => { if (error.code === 'ENOENT') return []; throw error; });
@@ -43,10 +48,14 @@ export class VaultRegistry {
     const metadata = JSON.parse(await readFile(path.join(vault.root, METADATA), 'utf8').catch(() => '{}'));
     let name = fallbackName;
     try { name = validVaultName(metadata.name); } catch { /* Missing or invalid metadata keeps the folder name. */ }
-    const entry = { id, name, folder, isDefault: folder === null, vault, boards };
+    const entry = { id, name, folder, isDefault: folder === null, vault, boards, suggestions: new SuggestionService(vault, { runtime: this.semanticRuntime }) };
     this.entries.set(id, entry);
+    if (this.started) this.startSuggestions(entry);
     return entry;
   }
+  /** Indexing starts after the server listens, so startup reconciliation never delays the first request. */
+  startAll() { this.started = true; for (const entry of this.entries.values()) this.startSuggestions(entry); }
+  startSuggestions(entry) { void entry.suggestions.start().catch((error) => { entry.suggestions.state = 'error'; entry.suggestions.reason = error.message; console.error(`Suggestions unavailable for ${entry.name}:`, error); }); }
   get default() { return [...this.entries.values()].find((entry) => entry.isDefault); }
   list() { return [...this.entries.values()].map(({ id, name, isDefault }) => ({ id, name, default: isDefault })).sort((a, b) => Number(b.default) - Number(a.default) || a.name.localeCompare(b.name)); }
   get(id) {
@@ -89,13 +98,14 @@ export class VaultRegistry {
       if (typeof confirmName !== 'string' || confirmName.trim() !== entry.name) throw fail('Type the vault name exactly to confirm.', 400);
       // Stop routing first, then let in-flight operations on this vault finish before its folder moves.
       this.entries.delete(id);
+      entry.suggestions.dispose();
       try {
         const removed = path.join(this.vaultsDir, '.removed');
         await mkdir(removed, { recursive: true, mode: 0o700 });
         const target = path.join(removed, `${entry.folder}-${new Date().toISOString().replace(/[:.]/g, '-')}`);
         await entry.vault.mutate(() => rename(entry.vault.root, target));
         return { id, removedTo: path.relative(this.vaultsDir, target) };
-      } catch (error) { this.entries.set(id, entry); throw error; }
+      } catch (error) { this.entries.set(id, entry); entry.suggestions = new SuggestionService(entry.vault, { runtime: this.semanticRuntime }); this.startSuggestions(entry); throw error; }
     });
   }
   async writeName(entry, name) {

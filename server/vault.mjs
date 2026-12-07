@@ -541,7 +541,7 @@ export function validateCanvas(document) {
     }
     return copy(document);
 }
-function resolveFile(raw, origin, files, markdown = false) {
+export function resolveFile(raw, origin, files, markdown = false) {
     let target = raw.split('#')[0];
     try {
         target = decodeURIComponent(target);

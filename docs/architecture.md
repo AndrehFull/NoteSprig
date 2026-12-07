@@ -11,6 +11,8 @@ NoteSprig is a browser application backed by a Node.js API and a single filesyst
 | `server/index.mjs` | HTTP API, authentication integration, and static file serving |
 | `server/vault.mjs` | File operations, path validation, hashes, history, trash, and recovery journal |
 | `server/auth.mjs` | Password hashing and session validation |
+| `server/suggestions/` | Suggested links: lexical index, ranking, preferences, and the optional embedding engine (child process) |
+| `shared/suggestions/` | Mention matching, text preparation and link edits shared by server and browser |
 | `src/storage.ts` | IndexedDB document cache and local drafts |
 | `scripts/service-worker.js` | Compiled application shell and attachment caching |
 | `scripts/backup.mjs` | Encrypted backup creation and verified restoration |
@@ -25,6 +27,14 @@ The vault contains Markdown notes, JSON Canvas documents, YAML Bases documents, 
 Writes are atomic and check expected content hashes. Renames and other multi-file operations use a recovery journal. This model detects conflicting edits but does not implement distributed transactions or real-time collaboration. Run one API process per vault.
 
 IndexedDB stores browser copies and pending drafts. Preferences and workspace layout use browser storage. The service worker caches the interface and a bounded set of viewed attachments. These caches do not replace a server backup.
+
+## Suggested links
+
+Every committed vault transaction notifies a per-vault suggestion service. The service updates a lexical index (pruned BM25 vectors, an inverted index and CSLS-corrected neighbours) and stores it in `.notesprig/index` as checksummed generation files. Full rebuilds run in a worker thread.
+
+Graph regions come from the same Louvain implementation that the graph view uses (`shared/regions.mjs`). Suggestions are read-only. The browser applies Link as a normal, undoable edit after checking that the text still matches.
+
+The optional embedding engine runs in a forked, low-priority child process with a memory watchdog. It is loaded only from verified local files. See the [design](design/connection-suggestions.md).
 
 ## Rendering and graphs
 

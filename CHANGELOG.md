@@ -4,7 +4,14 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+After upgrading, a new **Suggested links** section appears in the right sidebar. It runs locally and changes nothing until you click Link.
+
 ### Added
+
+- Suggested links. The sidebar lists unlinked mentions of note titles and similar notes, with bridges between graph regions first. Each suggestion shows the matching passage. Link adds an undoable `[[link]]` (Ctrl+Z or Undo). Dismiss hides a suggestion and Never suggest mutes a note. Suggestions follow the text as you write, mentions also work offline, and local statistics show how often suggestions are accepted.
+- Optional meaning-based suggestions with a small local embedding model (MIT, downloaded once and verified with SHA-256). It runs in a separate low-priority process with a memory limit, and no note text leaves the server.
+- Suggested links in the global graph as dashed lines, with a popover and a keyboard-accessible list. **Find possible duplicate notes** command.
+- `npm run eval:suggestions` measures suggestion quality on a vault without changing it. `NOTESPRIG_SUGGESTIONS` and `NOTESPRIG_MODELS_DIR` configure the feature. `backup.mjs create --exclude-derived` skips regenerable index data.
 
 - 3D graph view with depth fog, glowing hubs, and orbit controls. It loads on demand, so the main bundle is unchanged, and falls back to 2D when WebGL is unavailable.
 - Automatic regions: notes are grouped by link communities (Louvain), colored per region, and listed in a legend named after each region's most influential note; hover or click an entry to highlight it.

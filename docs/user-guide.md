@@ -42,6 +42,33 @@ The graph draws relationships from actual links in your files. Notes without lin
 
 The graph colors **regions**: groups of notes that link to each other more than to the rest of the vault. They are detected automatically and listed at the top left, each named after its most influential note. Hover or click a region to highlight it. Node size reflects influence (PageRank) by default. Notes you have not edited recently fade, and hovering a note sends a signal through its connections, two steps out. Use **2D/3D** at the top right to switch views. The 3D view needs WebGL: drag to orbit, right-drag to pan, and scroll to zoom. **Display** settings change coloring (regions, folders, type, or a single color), sizing, fading, pulses, glow, and slow rotation in 3D. Groups you define take priority over automatic colors. Force settings apply immediately. Motion is reduced when the system requests it. Renaming or moving files through the app updates supported references, including references across folders.
 
+## Suggested links
+
+The **Suggested links** section in the right sidebar lists links you may have forgotten to write:
+
+- **Bridges** are notes from another region of your graph that cover a similar topic.
+- **Unlinked mentions** are titles or aliases of other notes that appear in your text without a link.
+- **Nearby** is collapsed by default. It lists similar notes from the same region.
+
+Each item shows the passage that matched. Nothing changes until you click **Link**:
+
+- For a mention, Link turns that occurrence into a `[[link]]`.
+- For a similar note, Link adds the link under a heading at the end of the note. The heading is `## Related`, or `## Relacionadas` for Portuguese vaults. You can change it in Settings.
+
+Both edits can be undone with Ctrl+Z, or with **Undo** in the notice.
+
+Other actions:
+
+- **Dismiss** hides a single suggestion for good.
+- **Never suggest this note** mutes a note everywhere.
+- **Settings → Suggested links** restores dismissed and muted suggestions, sets the note language and plural matching, and shows how often suggestions were accepted. Those statistics stay on your server.
+
+Suggestions update while you write: mentions follow the text on screen and similar notes update when the note is saved. Offline, mentions keep working and similar notes come back when you reconnect.
+
+To show bridges in the global graph as dashed lines, turn on **Suggested links** in the graph's Display settings. Click a dashed line to link or dismiss it, or use the node list to do the same from the keyboard. **Find possible duplicate notes** in the command palette lists notes with nearly the same text.
+
+**Meaning-based suggestions** (Settings → Suggested links) add a small local model. It finds related notes even when they use different words. It downloads about 150 MB once and needs about 650 MB of memory while indexing; see the [deployment requirements](deployment.md#suggested-links-requirements). Note text never leaves your server.
+
 ## Edit and organize
 
 Markdown supports source mode, live preview, and reading mode. Properties use YAML frontmatter. Templates and configurable daily notes are available from the command palette.

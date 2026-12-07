@@ -47,7 +47,7 @@ export class BoardTransactions {
   constructor(root, { limits = {}, fault = async () => {} } = {}) {
     this.root = path.resolve(root); this.limits = { ...BOARD_TRANSACTION_LIMITS, ...limits };
     this.fault = fault; this.queue = Promise.resolve(); this.ready = false; this.failure = null;
-    this.scope = new AsyncLocalStorage();
+    this.scope = new AsyncLocalStorage(); this.commitListeners = new Set();
     for (const value of Object.values(this.limits)) if (!Number.isSafeInteger(value) || value < 0) throw fail('INVALID_LIMIT', 'Invalid transaction limit.');
   }
   async initialize() {
@@ -55,6 +55,13 @@ export class BoardTransactions {
     await this.safeDirectory(path.join(this.root, journalName));
     this.journalRoot = path.join(this.root, journalName);
     await this.recover(); this.ready = true; return this;
+  }
+  /** Listeners observe committed changes (paths only). They run after the write and can never fail it. */
+  onCommit(listener) { this.commitListeners.add(listener); return () => this.commitListeners.delete(listener); }
+  notifyCommit(manifest) {
+    if (!this.commitListeners.size) return;
+    const written = manifest.entries.filter((entry) => entry.after).map((entry) => entry.path), deleted = manifest.entries.filter((entry) => !entry.after).map((entry) => entry.path);
+    for (const listener of this.commitListeners) { try { listener({ written, deleted }); } catch (error) { console.error('Commit listener failed:', error); } }
   }
   enqueue(action) {
     if (this.scope.getStore()?.active) return Promise.resolve().then(action);
@@ -181,6 +188,7 @@ export class BoardTransactions {
       await this.fault('before-cleanup', { id: manifest.id });
       await this.cleanup(directory, true); await this.fault('after-cleanup', { id: manifest.id });
       await this.fault('before-ack', { id: manifest.id });
+      this.notifyCommit(manifest);
       return { id: manifest.id, result: spec.result, hashes: Object.fromEntries(manifest.entries.filter((entry) => entry.after).map((entry) => [entry.path, entry.after.sha256])) };
     } catch (error) {
       if (!commitAttempted) {

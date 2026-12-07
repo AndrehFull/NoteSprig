@@ -19,13 +19,33 @@ function cleanPath(value: string) {
   return parts.join('/').replace(/\.md$/i, '').toLocaleLowerCase();
 }
 
+type ResolverIndex = { exact: Map<string, NoteSummary[]>; byLast: Map<string, { note: NoteSummary; clean: string }[]>; named: Map<string, NoteSummary[]> };
+const resolverIndexes = new WeakMap<NoteSummary[], ResolverIndex>();
+const push = <K, V>(map: Map<K, V[]>, key: K, value: V) => { const list = map.get(key); if (list) list.push(value); else map.set(key, [value]); };
+/** Lookup tables built once per note list, so resolving a link no longer scans the whole vault. */
+function resolverIndex(notes: NoteSummary[]) {
+  let index = resolverIndexes.get(notes);
+  if (index) return index;
+  index = { exact: new Map(), byLast: new Map(), named: new Map() };
+  for (const note of notes) {
+    const clean = cleanPath(note.path);
+    push(index.exact, clean, note);
+    push(index.byLast, clean.split('/').at(-1)!, { note, clean });
+    const names = new Set([baseName(note.path), ...note.aliases].map((name) => name.toLocaleLowerCase()));
+    for (const name of names) push(index.named, name, note);
+  }
+  resolverIndexes.set(notes, index);
+  return index;
+}
+
 export function resolveTargets(raw: string, currentPath: string, notes: NoteSummary[], kind: 'wiki' | 'markdown' = 'wiki') {
   const target = normalizeTarget(raw);
   if (!target) return notes.filter((note) => note.path === currentPath);
+  const index = resolverIndex(notes);
   const normalized = cleanPath(target);
   const folder = parentPath(currentPath);
   const local = cleanPath(`${folder}/${target}`);
-  const exact = (candidate: string) => notes.filter((note) => cleanPath(note.path) === candidate);
+  const exact = (candidate: string) => index.exact.get(candidate) || [];
   if (kind === 'markdown' || raw.startsWith('./') || raw.startsWith('../')) {
     return exact(raw.startsWith('/') ? normalized : local);
   }
@@ -33,9 +53,9 @@ export function resolveTargets(raw: string, currentPath: string, notes: NoteSumm
   if (rootMatch.length) return rootMatch;
   const localMatch = exact(local);
   if (localMatch.length) return localMatch;
-  const suffixMatches = notes.filter((note) => cleanPath(note.path).endsWith(`/${normalized}`));
+  const suffixMatches = (index.byLast.get(normalized.split('/').at(-1)!) || []).filter((entry) => entry.clean.endsWith(`/${normalized}`)).map((entry) => entry.note);
   if (suffixMatches.length) return suffixMatches;
-  const named = notes.filter((note) => [baseName(note.path), ...note.aliases].some((name) => name.toLocaleLowerCase() === normalized));
+  const named = index.named.get(normalized) || [];
   const localAliases = named.filter((note) => parentPath(note.path) === folder);
   return localAliases.length ? localAliases : named;
 }

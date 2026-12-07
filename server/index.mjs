@@ -180,7 +180,35 @@ async function serveStatic(req, res, url) {
     });
     createReadStream(absolute).pipe(res);
 }
-async function privateRoutes(req,res,url,{vault,boards}) {
+async function suggestionRoutes(req, res, url, suggestions) {
+    const route = url.pathname.slice('/api/suggestions'.length) || '/';
+    if (req.method === 'GET' && route === '/')
+        return json(res, 200, await suggestions.suggestions(url.searchParams.get('path') || ''));
+    if (req.method === 'GET' && route === '/status')
+        return json(res, 200, { ...suggestions.status(), statistics: suggestions.statistics() });
+    if (req.method === 'GET' && route === '/graph')
+        return json(res, 200, await suggestions.graphBridges());
+    if (req.method === 'GET' && route === '/duplicates')
+        return json(res, 200, suggestions.duplicates());
+    if (route === '/dismiss' && (req.method === 'POST' || req.method === 'DELETE'))
+        return json(res, 200, await suggestions.dismiss(await readJson(req, 16 * 1024), req.method === 'DELETE'));
+    if (route === '/mute' && (req.method === 'POST' || req.method === 'DELETE'))
+        return json(res, 200, await suggestions.mute(await readJson(req, 16 * 1024), req.method === 'DELETE'));
+    if (req.method === 'POST' && route === '/reset')
+        return json(res, 200, await suggestions.reset());
+    if (req.method === 'POST' && route === '/event')
+        return json(res, 200, await suggestions.event(await readJson(req, 16 * 1024)));
+    if (req.method === 'POST' && route === '/rebuild') {
+        void suggestions.rebuild().catch(() => {});
+        return json(res, 202, suggestions.status());
+    }
+    if (route.startsWith('/semantic'))
+        return suggestions.semanticRoutes(req, res, route, { json, readJson });
+    return json(res, 404, { error: "Not found." });
+}
+async function privateRoutes(req,res,url,{vault,boards,suggestions}) {
+            if (url.pathname.startsWith('/api/suggestions'))
+                return suggestionRoutes(req,res,url,suggestions);
             if (req.method === 'GET' && url.pathname === '/api/boards/context')
                 return json(res, 200, await boards.context());
             if (url.pathname === '/api/boards' && req.method === 'GET')
@@ -404,6 +432,7 @@ const server = createServer(async (req, res) => {
     }
 });
 server.listen(port, host, () => {
+    registry.startAll();
     console.log(`${branding.name} available at http://${host}:${port}`);
     console.log(`Vaults: ${registry.list().map((entry) => entry.name).join(', ')} (default ${vaultDir}; others in ${vaultsDir})`);
     if (!production)

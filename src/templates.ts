@@ -13,5 +13,9 @@ export type VaultSettings = {
     dailyFormat: string;
     templatesFolder: string;
     attachmentFolder: string;
+    contentLanguage?: string;
+    relatedHeading?: string;
+    suggestions?: SuggestionSettings;
 };
+import type { SuggestionSettings } from './suggestions';
 export const defaultVaultSettings: VaultSettings = { dailyFolder: t("Daily"), dailyTemplate: '', dailyFormat: 'YYYY-MM-DD', templatesFolder: 'Templates', attachmentFolder: 'attachments' };
