@@ -212,3 +212,36 @@ test('review fixes: length-changing case, NFD text, failed rebuilds and concurre
     expect(await service.store.load('probe')).toMatchObject({ index: 7 });
   } finally { service.dispose(); await rm(root, { recursive: true, force: true }); }
 });
+
+test('suggestions answer inside a guarded vault read while indexing is pending (no deadlock)', async () => {
+  const { root, vault } = await fixture();
+  const { Boards } = await import('../server/boards.mjs');
+  const service = new SuggestionService(vault, { worker: false });
+  try {
+    await service.start();
+    const context = await new Boards(vault).context();
+    const note = await vault.read('Neuro/Hábitos.md');
+    await vault.update('Neuro/Hábitos.md', `${note.content}\n[[Dopamina]]`, note.hash);
+    // A request route runs inside readGuarded; answering must not wait for the queued indexing.
+    const answer = vault.boardReferences.readGuarded(context, () => service.suggestions('Neuro/Hábitos.md'), { referenceEpoch: false });
+    const result = await Promise.race([answer, new Promise((_resolve, reject) => setTimeout(() => reject(new Error('deadlock')), 5000))]) as Awaited<ReturnType<typeof service.suggestions>>;
+    expect(result.bridges.concat(result.nearby).map((entry) => entry.path)).not.toContain('Neuro/Dopamina.md');
+    // Later writes still go through.
+    const after = await vault.read('Neuro/Hábitos.md');
+    await vault.update('Neuro/Hábitos.md', `${after.content}\nfim`, after.hash);
+  } finally { service.dispose(); await rm(root, { recursive: true, force: true }); }
+});
+
+test('link autocomplete ranks titles first, shows notes before attachments and inserts the shortest link', async () => {
+  const { rankLinkTargets } = await import('../src/editor/linkCompletion');
+  const file = (path: string, kind: string, aliases: string[] = []) => ({ path, kind, aliases, title: '', tags: [], links: [], mtime: 0, size: 0 }) as never;
+  const files = [file('attachments/Recording-2026.webm', 'attachment'), file('Notas/A Decisão Inconsciente.md', 'markdown'), file('AHS Vault/Notas/A Decisão Inconsciente.md', 'markdown'), file('Estudos/Decisões rápidas.md', 'markdown', ['decidir']), file('Captura/Pasted image 1.png', 'attachment')];
+  const ranked = rankLinkTargets(files, 'deci');
+  expect(ranked[0].title).toBe('Decisões rápidas');
+  expect(ranked.map((target) => target.kind).indexOf('attachment')).toBe(-1);
+  const duplicate = rankLinkTargets(files, 'A Decisão').find((target) => target.path === 'Notas/A Decisão Inconsciente.md')!;
+  expect(duplicate.insert).toBe('Notas/A Decisão Inconsciente');
+  expect(rankLinkTargets(files, 'decidir')[0]).toMatchObject({ alias: 'decidir', insert: 'Decisões rápidas' });
+  expect(rankLinkTargets(files, '').some((target) => target.kind === 'attachment')).toBe(false);
+  expect(rankLinkTargets(files, 'pasted')[0]).toMatchObject({ insert: 'Pasted image 1.png' });
+});

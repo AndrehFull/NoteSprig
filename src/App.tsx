@@ -5,7 +5,8 @@ import { createBoard, sameContext, type ReferenceContext } from '../shared/board
 import { t, useLanguage, translateMessage } from './i18n';
 import { LanguageSelector } from './components/LanguageSelector';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type SetStateAction, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, CalendarDays, Check, ChevronRight, Command, FilePlus2, Files, FileText, FolderInput, FolderOpen, Hash, Link2, ListTree, LockKeyhole, LogOut, Pin, Columns2, Rows2, WifiOff, Wifi, History, Table2, LayoutDashboard, Upload, FolderPlus, Network, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pencil, Plus, Search, Settings2, Tag, Trash2, X, } from 'lucide-react';
+import { MANAGED_ASSET_ROOT } from '../shared/board-schema.mjs';
+import { Images, ImageOff, ArrowLeft, ArrowRight, BookOpen, Bookmark, CalendarDays, Check, ChevronRight, Command, FilePlus2, Files, FileText, FolderInput, FolderOpen, Hash, Link2, ListTree, LockKeyhole, LogOut, Pin, Columns2, Rows2, WifiOff, Wifi, History, Table2, LayoutDashboard, Upload, FolderPlus, Network, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pencil, Plus, Search, Settings2, Tag, Trash2, X, } from 'lucide-react';
 import { applyTemplate, formatDate, defaultVaultSettings, type VaultSettings } from './templates';
 import { TemplatesModal } from './components/TemplatesModal';
 import { getLocal, setLocal } from './storage';
@@ -31,13 +32,14 @@ const MarkdownEditor = lazy(() => import('./components/MarkdownEditor'));
 import { SuggestedLinks, type ToastMessage } from './components/SuggestedLinks';
 import { applyLink, defaultSuggestionSettings, makeRelatedChange, sendAction, suggestionsApi, undoLink } from './suggestions';
 import { SuggestionSettingsPanel } from './components/SuggestionSettings';
+import { UpdateNotice, UpdateSettingsRow } from './components/UpdateNotice';
 import { CanvasView } from './components/CanvasView';
 import { AttachmentView, HistoryModal, TrashModal } from './components/Recovery';
 import { FileTree } from './components/FileTree';
 import { GraphView } from './components/GraphView';
 import { CommandPicker, type Choice } from './components/CommandPicker';
 import { readSidebarWidth, SidebarResizer } from './components/SidebarResizer';
-import { CreateNoteModal, Login, Modal, PropertiesModal, TextActionModal } from './components/NoteTools';
+import { CreateNoteModal, Login, Modal, PropertiesModal, RenameModal, TextActionModal, InlineTitle } from './components/NoteTools';
 import type { NoteDocument, NoteSummary, SearchItem } from './types';
 type Tab = {
     id: string;
@@ -46,6 +48,11 @@ type Tab = {
     pinned?: boolean;
 };
 type ModalState = {
+    kind: 'organize-attachments';
+    movable: string[];
+    skipped: number;
+    folder: string;
+} | {
     kind: 'duplicates';
     pairs: { a: string; b: string; score: number; overlap: number }[] | null;
 } | {
@@ -162,6 +169,8 @@ function App() {
     const [notice, setNotice] = useState('');
     const [toast, setToast] = useState<ToastMessage | null>(null);
     const [suggestionCount, setSuggestionCount] = useState(0);
+    const [showAttachments, setShowAttachments] = useState(() => { try { return localStorage.getItem('notesprig.explorer.attachments') === 'shown'; } catch { return false; } });
+    useEffect(() => { try { localStorage.setItem('notesprig.explorer.attachments', showAttachments ? 'shown' : 'hidden'); } catch { /* Preference kept for this session only. */ } }, [showAttachments]);
     async function linkSuggestedPair(source: string, target: string) {
         const ambiguous = notes.filter((note) => baseName(note.path).toLowerCase() === baseName(target).toLowerCase()).length > 1;
         const result = await applyLink(docs, source, makeRelatedChange(target, relatedHeading, ambiguous)).catch((error: Error) => { setNotice(error.message); return null; });
@@ -188,6 +197,7 @@ function App() {
     }>({ paths: [], index: -1 });
     const [theme, setTheme] = useState(() => localStorage.getItem('notesprig.theme') || 'dark');
     const [readableWidth, setReadableWidth] = useState(() => localStorage.getItem('notesprig.readableWidth') !== 'false');
+    const [inlineTitle, setInlineTitle] = useState(() => localStorage.getItem('notesprig.inlineTitle') !== 'false');
     const [leftWidth, setLeftWidth] = useState(() => readSidebarWidth('notesprig.leftWidth', 247));
     const [rightWidth, setRightWidth] = useState(() => readSidebarWidth('notesprig.rightWidth', 266));
     const [vaultSettings, setVaultSettings] = useState<VaultSettings>(defaultVaultSettings);
@@ -389,6 +399,7 @@ function App() {
     }, [tabs, selectedTab, secondaryTab, splitDirection, viewModes, authenticated]);
     useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('notesprig.theme', theme); }, [theme]);
     useEffect(() => { localStorage.setItem('notesprig.readableWidth', String(readableWidth)); }, [readableWidth]);
+    useEffect(() => { localStorage.setItem('notesprig.inlineTitle', String(inlineTitle)); }, [inlineTitle]);
     useEffect(() => { if(authenticated)localStorage.setItem(scopedKey('ui:bookmarks'),JSON.stringify(bookmarks)); },[bookmarks,authenticated]);
     useEffect(() => { localStorage.setItem('notesprig.leftWidth', String(leftWidth)); localStorage.setItem('notesprig.rightWidth', String(rightWidth)); }, [leftWidth, rightWidth]);
     useEffect(() => {
@@ -503,7 +514,7 @@ function App() {
     async function renameNote(value: string) {
         if (modal?.kind !== 'rename')
             return;
-        const path = `${value.trim().replace(/\.md$/i, '')}.md`;
+        const path = value.trim().toLowerCase().endsWith('.md') ? value.trim() : `${value.trim()}.md`;
         await moveFile(modal.note.path, path);
         setModal(null);
         await openNote(path);
@@ -638,6 +649,49 @@ function App() {
         if (!editor.insertIntoEditor(active.path, text))
             docs.edit(active.path, `${docs.ref.current[active.path].content}\n${text}`);
         setModal(null);
+    }
+    /** Files dropped from the computer onto the file list: Markdown becomes notes, the rest attachments. */
+    async function dropExternalFiles(files: File[], folder: string) {
+        if (docs.offline) { setNotice(t("Reconnect to add files.")); return; }
+        const taken = new Set(treeFiles.map((file) => file.path.toLowerCase()));
+        const unique = (name: string) => {
+            const dot = name.lastIndexOf('.'), stem = dot > 0 ? name.slice(0, dot) : name, extension = dot > 0 ? name.slice(dot) : '';
+            let candidate = `${folder ? `${folder}/` : ''}${name}`;
+            for (let index = 2; taken.has(candidate.toLowerCase()); index++) candidate = `${folder ? `${folder}/` : ''}${stem} (${index})${extension}`;
+            taken.add(candidate.toLowerCase());
+            return candidate;
+        };
+        let added = 0;
+        try {
+            for (const file of files) {
+                const path = unique(file.name);
+                if (/\.md$/i.test(file.name)) await api.create(path, await file.text());
+                else await api.upload(file, path);
+                added++;
+            }
+        } catch (error) { setNotice((error as Error).message); }
+        await refreshNotes();
+        if (added) setNotice(t("{v0} file(s) added to {v1}.", { v0: added, v1: folder || t("Vault root") }));
+    }
+    /** Loose attachments that can move into the attachments folder without making any link ambiguous. */
+    function attachmentPlan() {
+        const folder = (vaultSettings.attachmentFolder || 'attachments').replace(/\/+$/, '');
+        const attachments = treeFiles.filter((file) => file.kind === 'attachment');
+        const names = new Map<string, number>();
+        for (const file of attachments) { const name = file.path.split('/').at(-1)!.toLowerCase(); names.set(name, (names.get(name) || 0) + 1); }
+        const loose = attachments.filter((file) => !file.path.startsWith(`${folder}/`) && !file.path.startsWith(`${MANAGED_ASSET_ROOT}/`));
+        const movable = loose.filter((file) => names.get(file.path.split('/').at(-1)!.toLowerCase()) === 1).map((file) => file.path);
+        return { folder, movable, skipped: loose.length - movable.length };
+    }
+    async function organizeAttachments(paths: string[], folder: string) {
+        let moved = 0;
+        for (const path of paths) {
+            setNotice(t("Moving attachments… {v0}/{v1}", { v0: moved, v1: paths.length }));
+            await moveFile(path, `${folder}/${path.split('/').at(-1)}`);
+            moved++;
+        }
+        await refreshNotes();
+        setNotice(t("{v0} attachments moved to {v1}. Links in notes were updated.", { v0: moved, v1: folder }));
     }
     async function moveFile(from: string, to: string) {
         if (!(await saveAllBoards()) || dirtyBoards()) throw new Error(t("Synchronize or export pending boards before changing files."));
@@ -876,6 +930,7 @@ function App() {
         {id:'recovery',label:t('Private recovery'),run:()=>setModal({kind:'private-recovery'})},
         { id: 'graph', label: t("Graph: open global view"), shortcut: 'Ctrl+G', run: () => showGraph() },
         { id: 'local', label: t("Graph: open this note's local graph"), run: () => showGraph(true) },
+        { id: 'organize-attachments', label: t("Organize attachments into the attachments folder"), run: () => setModal({ kind: 'organize-attachments', ...attachmentPlan() }) },
         { id: 'duplicates', label: t("Find possible duplicate notes"), run: () => { setModal({ kind: 'duplicates', pairs: null }); void suggestionsApi.duplicates().then((pairs) => setModal((current) => current?.kind === 'duplicates' ? { kind: 'duplicates', pairs } : current)).catch((error: Error) => { setModal(null); setNotice(error.message); }); } },
         { id: 'suggestions', label: t("Show suggested links"), run: () => { setRightOpen(true); setRightTab('links'); setTimeout(() => document.querySelector<HTMLElement>('.suggested-links h3')?.focus(), 80); } },
         { id: 'new', label: t("Create new note"), shortcut: 'Ctrl+N', run: () => setModal({ kind: 'create', title: '' }) },
@@ -936,7 +991,7 @@ function App() {
                 if (await docs.save(active.path))
                     setModal({ kind: 'history', note: docs.ref.current[active.path] });
             }}><History size={15}/></button><button className="icon-button compact" title={t("Attach file")} aria-label={t("Attach file")} onClick={() => uploadInput.current?.click()}><Upload size={15}/></button><button className="icon-button compact danger-action" title={t("Move to trash")} aria-label={t("Move to trash")} onClick={() => setModal({ kind: 'delete', note: active })}><Trash2 size={15}/></button></div></div>
-          <div className={`document-body ${mode === 'read' ? 'reading-mode' : ''}`}>{mode !== 'read' ? <div className="editor-pane"><div className="editor-heading"><h1>{baseName(active.path)}</h1></div><PropertiesPanel content={active.content} onChange={(value) => docs.edit(active.path, value)} onEdit={() => setModal({ kind: 'properties', note: active })}/><div className="codemirror-wrap"><Suspense fallback={<p className="muted editor-loading">{t("Loading editor\u2026")}</p>}><MarkdownEditor key={active.path} path={active.path} value={active.content} live={mode === 'live'} files={treeFiles} onOpen={(target, kind) => void openLink(target, active.path, kind)} onChange={(value) => docs.edit(active.path, value)} onUpload={(files) => uploadAttachments(files)}/></Suspense></div></div> : <article className="reading-pane" onClick={(event) => void handlePreviewClick(event)}><div className="reading-header"><h1>{baseName(active.path)}</h1></div><PropertiesPanel content={active.content} onChange={(value) => docs.edit(active.path, value)} onEdit={() => setModal({ kind: 'properties', note: active })}/><RichPreview content={active.content} path={active.path} files={treeFiles} onTask={(value) => docs.edit(active.path, value)} fragment={reference?.path === active.path ? reference.fragment : undefined}/></article>}</div>
+          <div className={`document-body ${mode === 'read' ? 'reading-mode' : ''}`}>{mode !== 'read' ? <div className="editor-pane">{inlineTitle && <div className="editor-heading"><InlineTitle path={active.path} onError={setNotice} onRename={async (next) => { await moveFile(active.path, next); }}/></div>}<PropertiesPanel content={active.content} onChange={(value) => docs.edit(active.path, value)} onEdit={() => setModal({ kind: 'properties', note: active })}/><div className="codemirror-wrap"><Suspense fallback={<p className="muted editor-loading">{t("Loading editor\u2026")}</p>}><MarkdownEditor key={active.path} path={active.path} value={active.content} live={mode === 'live'} files={treeFiles} onOpen={(target, kind) => void openLink(target, active.path, kind)} onChange={(value) => docs.edit(active.path, value)} onUpload={(files) => uploadAttachments(files)}/></Suspense></div></div> : <article className="reading-pane" onClick={(event) => void handlePreviewClick(event)}><div className="reading-header">{inlineTitle && <h1>{baseName(active.path)}</h1>}</div><PropertiesPanel content={active.content} onChange={(value) => docs.edit(active.path, value)} onEdit={() => setModal({ kind: 'properties', note: active })}/><RichPreview content={active.content} path={active.path} files={treeFiles} onTask={(value) => docs.edit(active.path, value)} fragment={reference?.path === active.path ? reference.fragment : undefined}/></article>}</div>
           <div className="note-status"><span className={active.blocked ? 'save-error' : ''}>{docs.saving.has(active.path) ? t("Saving\u2026") : active.blocked ? t("Save failed \u00B7 Ctrl+S to retry") : active.dirty ? t("Pending changes") : <><Check size={12}/>{" " + t("Saved")}</>}</span></div>
         </> : <section className="welcome-state"><FileText size={34}/><h1>{t("New tab")}</h1><p>{t("Open a note, explore its connections, or start writing.")}</p><button onClick={() => setModal({ kind: 'switcher' })}><Files size={17}/>{" " + t("Open note") + " "}<kbd>Ctrl+O</kbd></button><button onClick={() => setModal({ kind: 'create', title: '' })}><FilePlus2 size={17}/>{" " + t("Create note") + " "}<kbd>Ctrl+N</kbd></button><button onClick={() => showGraph()}><Network size={17}/>{" " + t("Graph view") + " "}<kbd>Ctrl+G</kbd></button></section>);
     }
@@ -980,7 +1035,7 @@ function App() {
             if (file)
                 void api.importZip(file).then(async (result) => { await refreshNotes(); setNotice(t("{v0} files imported; {v1} skipped.", { v0: result.imported, v1: result.skipped.length })); }).catch((error: Error) => setNotice(error.message));
         }}/>
-    <header className="titlebar"><span>{BRAND.name}</span><span>{vaultLabel(vaults.find((vault) => vault.id === vaultId))}</span><span>{docs.offline ? <><WifiOff size={11}/>{" " + t("Offline \u00B7 local changes")}</> : <><Wifi size={11}/>{" " + t("Connected")}</>}<LockKeyhole size={11}/>{" " + t("Personal")}</span></header>
+    <header className="titlebar"><span>{BRAND.name}</span><span>{vaultLabel(vaults.find((vault) => vault.id === vaultId))}</span><span>{docs.offline ? <><WifiOff size={11}/>{" " + t("Offline \u00B7 local changes")}</> : <><Wifi size={11}/>{" " + t("Connected")}</>}<LockKeyhole size={11}/>{" " + t("Personal")}<UpdateNotice/></span></header>
     <div className="workspace">
       <nav className="ribbon" aria-label={t("Tools")}>
         <button className="icon-button" onClick={() => setLeftOpen(!leftOpen)} title={t("Toggle explorer")} aria-label={t("Toggle explorer")}>{leftOpen ? <PanelLeftClose size={19}/> : <PanelLeftOpen size={19}/>}</button>
@@ -1003,7 +1058,7 @@ function App() {
       {leftOpen && <aside className="left-sidebar" aria-label={t("Explorer")}>
         <SidebarResizer side="left" width={leftWidth} onResize={setLeftWidth}/>
         <div className="sidebar-tabs"><button className={leftTab === 'files' ? 'active' : ''} onClick={() => setLeftTab('files')} aria-label={t("Files")} title={t("Files")}><Files size={17}/></button><button className={leftTab === 'search' ? 'active' : ''} onClick={() => showSearch()} aria-label={t("Search")} title={t("Search")}><Search size={17}/></button><button className={leftTab === 'bookmarks' ? 'active' : ''} onClick={() => setLeftTab('bookmarks')} aria-label={t("Bookmarks")} title={t("Bookmarks")}><Bookmark size={17}/></button></div>
-        {leftTab === 'files' ? <><div className="explorer-toolbar"><VaultSwitcher vaults={vaults} currentId={vaultId} onSwitch={(id) => void openVault(id)} onManage={() => setModal({ kind: 'vaults' })}/><button className="mini-icon" aria-label={t("New folder")} title={t("New folder")} onClick={() => setModal({ kind: 'folder-create' })}><FolderPlus size={15}/></button><button className="mini-icon" aria-label={t("Import Markdown folder")} title={t("Import Markdown folder")} onClick={() => importInput.current?.click()}><FolderInput size={16}/></button><button className="mini-icon" onClick={() => setModal({ kind: 'create', title: '' })} aria-label={t("Create note")} title={t("Create note")}><FilePlus2 size={16}/></button></div><div className="sidebar-content">{treeFiles.length ? <FileTree notes={treeFiles} activePath={active?.path} onOpen={(path) => void openNote(path)} onAction={fileAction} onMove={(from, to) => void moveFile(from, to).catch((error: Error) => setNotice(error.message))}/> : <div className="empty-sidebar"><FolderOpen size={24}/><span>{t("Your vault is empty.")}</span><button onClick={() => setModal({ kind: 'create', title: '' })}>{t("Create first note")}</button></div>}</div></> : leftTab === 'bookmarks' ? <div className="sidebar-content"><div className="sidebar-section-title">{t("BOOKMARKS")}</div>{bookmarks.filter((path) => treeFiles.some((note) => note.path === path)).map((path) => <button className="tree-file" key={path} onClick={() => void openNote(path)}><Bookmark size={14}/><span>{baseName(path)}</span></button>)}{!bookmarks.length && <p className="detail-empty">{t("Bookmark a note using the icon in the editor toolbar.")}</p>}</div> : <div className="sidebar-content search-pane"><div className="search-box"><Search size={15}/><input aria-label={t("Search notes")} className="search-input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("Search notes\u2026")}/></div><div className="search-meta">{searchBusy ? 'Buscando…' : search ? t("{v0} matches", { v0: searchResults.reduce((sum, item) => sum + item.count, 0) }) : t("Search all files")}</div><div className="search-results">{searchResults.map((item) => <button className="search-result" key={item.path} onClick={() => void openNote(item.path)}><span className="search-result-title">{baseName(item.path)}<small>{item.count}</small></span><span className="search-result-path">{item.path}</span>{item.snippets.slice(0, 2).map((snippet, index) => <span className="search-result-snippet" key={index}>{snippet}</span>)}</button>)}</div></div>}
+        {leftTab === 'files' ? <><div className="explorer-toolbar"><VaultSwitcher vaults={vaults} currentId={vaultId} onSwitch={(id) => void openVault(id)} onManage={() => setModal({ kind: 'vaults' })}/><button className="mini-icon" aria-label={t("New folder")} title={t("New folder")} onClick={() => setModal({ kind: 'folder-create' })}><FolderPlus size={15}/></button><button className="mini-icon" aria-label={t("Import Markdown folder")} title={t("Import Markdown folder")} onClick={() => importInput.current?.click()}><FolderInput size={16}/></button><button className="mini-icon" onClick={() => setModal({ kind: 'create', title: '' })} aria-label={t("Create note")} title={t("Create note")}><FilePlus2 size={16}/></button><button className={`mini-icon ${showAttachments ? 'active' : ''}`} aria-pressed={showAttachments} onClick={() => setShowAttachments((value) => !value)} aria-label={showAttachments ? t("Hide images and attachments") : t("Show images and attachments")} title={showAttachments ? t("Hide images and attachments") : t("Show images and attachments")}>{showAttachments ? <Images size={15}/> : <ImageOff size={15}/>}</button></div><div className="sidebar-content">{treeFiles.length ? <FileTree showAttachments={showAttachments} notes={treeFiles} activePath={active?.path} onOpen={(path) => void openNote(path)} onAction={fileAction} onMove={(from, to) => void moveFile(from, to).catch((error: Error) => setNotice(error.message))} onDropFiles={(files, folder) => void dropExternalFiles(files, folder)}/> : <div className="empty-sidebar"><FolderOpen size={24}/><span>{t("Your vault is empty.")}</span><button onClick={() => setModal({ kind: 'create', title: '' })}>{t("Create first note")}</button></div>}</div></> : leftTab === 'bookmarks' ? <div className="sidebar-content"><div className="sidebar-section-title">{t("BOOKMARKS")}</div>{bookmarks.filter((path) => treeFiles.some((note) => note.path === path)).map((path) => <button className="tree-file" key={path} onClick={() => void openNote(path)}><Bookmark size={14}/><span>{baseName(path)}</span></button>)}{!bookmarks.length && <p className="detail-empty">{t("Bookmark a note using the icon in the editor toolbar.")}</p>}</div> : <div className="sidebar-content search-pane"><div className="search-box"><Search size={15}/><input aria-label={t("Search notes")} className="search-input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("Search notes\u2026")}/></div><div className="search-meta">{searchBusy ? 'Buscando…' : search ? t("{v0} matches", { v0: searchResults.reduce((sum, item) => sum + item.count, 0) }) : t("Search all files")}</div><div className="search-results">{searchResults.map((item) => <button className="search-result" key={item.path} onClick={() => void openNote(item.path)}><span className="search-result-title">{baseName(item.path)}<small>{item.count}</small></span><span className="search-result-path">{item.path}</span>{item.snippets.slice(0, 2).map((snippet, index) => <span className="search-result-snippet" key={index}>{snippet}</span>)}</button>)}</div></div>}
         <div className="sidebar-bottom"><span>{notes.length}{" " + t("notes")}</span><button onClick={() => void refreshNotes().catch((error: Error) => setNotice(error.message))}>{t("Refresh files")}</button></div>
       </aside>}
       <div className={`pane-groups split-${splitDirection}`}><main className={`editor-workspace ${focusedGroup === 'primary' ? 'focused-pane' : ''}`} onPointerDownCapture={() => focusGroup('primary')}>
@@ -1085,7 +1140,7 @@ function App() {
                 setModal(null);
             }}/>}
     {modal?.kind === 'templates' && <TemplatesModal files={treeFiles} folder={vaultSettings.templatesFolder} onClose={() => setModal(null)} onChoose={insertTemplate}/>}
-    {modal?.kind === 'file-rename' && <TextActionModal title={modal.folder ? t("Rename or move folder") : t("Rename or move file")} initial={modal.path} label={t("New path")} help={t("References in notes and Canvas files will be updated.")} onClose={() => setModal(null)} onSubmit={async (path) => { await moveFile(modal.path, path); setModal(null); }}/>}
+    {modal?.kind === 'file-rename' && <RenameModal path={modal.path} folder={modal.folder} folders={treeFiles.filter((file) => file.kind === 'folder').map((file) => file.path)} onClose={() => setModal(null)} onSubmit={async (path) => { await moveFile(modal.path, path); setModal(null); }}/>}
     {modal?.kind === 'file-delete' && <Modal onClose={() => setModal(null)}><h2>{t("Move to trash?")}</h2><p className="muted">{modal.path}{modal.folder ? " " + t("and its contents") : ''}</p><div className="modal-actions"><button className="quiet-button" onClick={() => setModal(null)}>{t("Cancel")}</button><button className="primary-button destructive" onClick={() => void trashFile(modal.path).catch((error: Error) => setNotice(error.message))}>{t("Move to trash")}</button></div></Modal>}
     {modal?.kind === 'vaults' && <VaultManager vaults={vaults} currentId={vaultId} onSwitch={(id) => void openVault(id)} onCreate={createVault} onRename={renameVault} onRemove={removeVault} onClose={() => setModal(null)}/>}
     {modal?.kind === 'private-recovery' && <Suspense fallback={null}><RecoveryDialog volatileNotes={()=>docs.ref.current} onClose={()=>setModal(null)} onDiscard={finishLogout} onRecovered={()=>{void refreshNotes();}}/></Suspense>}
@@ -1108,7 +1163,7 @@ function App() {
                 if (!importing)
                     setModal(null);
             }}><div className="modal-heading"><h2>{t("Import Markdown folder")}</h2>{!importing && <button className="icon-button" onClick={() => setModal(null)} aria-label={t("Close import")}><X size={18}/></button>}</div><p className="muted">{modal.files.length}{" " + t("notes found in the selected folder. Subfolder structure will be preserved; existing files will be skipped.")}</p><p className="muted small">{t("Markdown, Canvas, and attachments will be imported. Hidden configuration and plugin folders are excluded.")}</p>{importing && <p className="import-progress" role="status">{importProgress || t("Preparing import\u2026")}</p>}<div className="modal-actions"><button className="quiet-button" disabled={importing} onClick={() => setModal(null)}>{t("Cancel")}</button><button className="primary-button" disabled={importing} onClick={() => void importFolder(modal.files).catch((error: Error) => setNotice(error.message))}>{importing ? t("Importing\u2026") : t("Import notes")}</button></div></Modal>}
-    {modal?.kind === 'rename' && <TextActionModal title={t("Rename note")} initial={modal.note.path.replace(/\.md$/i, '')} label={t("Note path")} help={t("Simple wikilinks will be updated to the new name.")} onClose={() => setModal(null)} onSubmit={renameNote}/>}
+    {modal?.kind === 'rename' && <RenameModal path={modal.note.path} folders={treeFiles.filter((file) => file.kind === 'folder').map((file) => file.path)} onClose={() => setModal(null)} onSubmit={renameNote}/>}
     {modal?.kind === 'properties' && <PropertiesModal note={modal.note} onClose={() => setModal(null)} onSave={saveContent}/>}
     {modal?.kind === 'delete' && <Modal onClose={() => setModal(null)}><h2>{t("Delete \u201C")}{baseName(modal.note.path)}”?</h2><p className="muted">{t("The note will be moved to the vault's .trash folder.")}</p><div className="modal-actions"><button className="quiet-button" onClick={() => setModal(null)}>{t("Cancel")}</button><button className="primary-button destructive" onClick={() => void deleteNote(modal.note)}>{t("Move to trash")}</button></div></Modal>}
     {modal?.kind === 'ambiguous' && <Modal onClose={() => setModal(null)}><div className="modal-heading"><h2>{t("Choose a note")}</h2><button className="icon-button" onClick={() => setModal(null)} aria-label={t("Close")}><X size={18}/></button></div><p className="muted">{t("More than one note matches") + " "}<code>{modal.title}</code>.</p><div className="choice-list">{modal.candidates.map((candidate) => <button key={candidate.path} onClick={() => { setModal(null); void openNote(candidate.path); }}><FileText size={16}/><span>{baseName(candidate.path)}<small>{candidate.path}</small></span></button>)}</div></Modal>}
@@ -1126,8 +1181,12 @@ function App() {
                 }
             }}>{t("Save as copy")}</button></div></Modal>}
     {(modal?.kind === 'commands' || modal?.kind === 'switcher') && <CommandPicker title={modal.kind === 'commands' ? t("Search commands\u2026") : t("Open a note\u2026")} choices={modal.kind === 'commands' ? commands : notes.map((note) => ({ id: note.path, label: baseName(note.path), detail: note.path, run: () => { void openNote(note.path); } }))} onClose={() => setModal(null)}/>}
+    {modal?.kind === 'organize-attachments' && <Modal onClose={() => setModal(null)}><div className="modal-heading"><h2>{t("Organize attachments")}</h2><button className="icon-button" aria-label={t("Close")} onClick={() => setModal(null)}><X size={18}/></button></div>
+      {modal.movable.length ? <p>{t("Move {v0} images and files into the “{v1}” folder? Links in notes keep working and are updated where needed.", { v0: modal.movable.length, v1: modal.folder })}</p> : <p className="muted">{t("All attachments are already organized.")}</p>}
+      {modal.skipped > 0 && <p className="muted small">{t("{v0} files were skipped because another file has the same name; moving them could make links ambiguous. Find possible duplicate notes, remove the copies, and run this again.", { v0: modal.skipped })}</p>}
+      <div className="modal-actions"><button className="quiet-button" onClick={() => setModal(null)}>{t("Cancel")}</button>{modal.movable.length > 0 && <button className="primary-button" onClick={() => { const { movable, folder } = modal; setModal(null); void organizeAttachments(movable, folder).catch((error: Error) => setNotice(error.message)); }}>{t("Move")}</button>}</div></Modal>}
     {modal?.kind === 'duplicates' && <Modal onClose={() => setModal(null)}><div className="modal-heading"><h2>{t("Possible duplicate notes")}</h2><button className="icon-button" aria-label={t("Close")} onClick={() => setModal(null)}><X size={18}/></button></div>{modal.pairs === null ? <p className="muted" role="status">{t("Looking for notes with nearly the same text…")}</p> : modal.pairs.length ? <ul className="duplicate-list">{modal.pairs.map((pair) => <li key={`${pair.a}|${pair.b}`}><button className="text-action" onClick={() => { setModal(null); void openNote(pair.a); }}>{pair.a}</button><span className="muted small">{t("{v0}% of the text is the same as", { v0: Math.round(pair.overlap * 100) })}</span><button className="text-action" onClick={() => { setModal(null); void openNote(pair.b); }}>{pair.b}</button></li>)}</ul> : <p className="muted">{t("No duplicate notes found.")}</p>}</Modal>}
-    {modal?.kind === 'settings' && <Modal onClose={() => setModal(null)}><div className="modal-heading"><h2>{t("Settings")}</h2><button className="icon-button" aria-label={t("Close settings")} onClick={() => setModal(null)}><X size={18}/></button></div><LanguageSelector /><button onClick={()=>setModal({kind:"private-recovery"})}>{t("Private recovery")}</button><label className="settings-row">{t("Appearance")}<select aria-label={t("Appearance")} value={theme} onChange={(event) => setTheme(event.target.value)}><option value="dark">{t("Dark")}</option><option value="light">{t("Light")}</option></select></label><label className="settings-row">{t("Comfortable reading width")}<input type="checkbox" checked={readableWidth} onChange={(event) => setReadableWidth(event.target.checked)}/></label><PasswordSettings/><details className="settings-detail"><summary>{t("Files and daily notes")}</summary>{([['dailyFolder', t("Daily notes folder")], ['dailyFormat', t("Date format")], ['dailyTemplate', t("Daily note template")], ['templatesFolder', t("Templates folder")], ['attachmentFolder', t("Attachments folder")]] as const).map(([key, label]) => <label className="settings-field" key={key}>{label}<input aria-label={label} value={vaultSettings[key]} onChange={(event) => setVaultSettings((current) => ({ ...current, [key]: event.target.value }))} onBlur={() => { void api.setSettings(vaultSettings).then(() => setLocal(scopedKey('settings'), vaultSettings)).catch((error: Error) => setNotice(error.message)); }}/></label>)}</details><SuggestionSettingsPanel settings={vaultSettings} onNotice={setNotice} onChange={(next) => { setVaultSettings(next); void api.setSettings(next).then(() => setLocal(scopedKey('settings'), next)).catch((error: Error) => setNotice(error.message)); }}/><div className="settings-actions"><button className="quiet-button" onClick={() => { window.location.href = exportUrl(); }}>{t("Export vault ZIP")}</button><button className="quiet-button" onClick={() => zipInput.current?.click()}>{t("Import ZIP")}</button></div><p className="muted small">{t("Appearance is saved in this browser. Daily notes, templates, and attachments use vault settings. Drafts and previously opened documents are available offline on this device.")}</p></Modal>}
+    {modal?.kind === 'settings' && <Modal onClose={() => setModal(null)}><div className="modal-heading"><h2>{t("Settings")}</h2><button className="icon-button" aria-label={t("Close settings")} onClick={() => setModal(null)}><X size={18}/></button></div><LanguageSelector /><UpdateSettingsRow onNotice={setNotice}/><button onClick={()=>setModal({kind:"private-recovery"})}>{t("Private recovery")}</button><label className="settings-row">{t("Appearance")}<select aria-label={t("Appearance")} value={theme} onChange={(event) => setTheme(event.target.value)}><option value="dark">{t("Dark")}</option><option value="light">{t("Light")}</option></select></label><label className="settings-row">{t("Comfortable reading width")}<input type="checkbox" checked={readableWidth} onChange={(event) => setReadableWidth(event.target.checked)}/></label><label className="settings-row" title={t("The file name above the text. Edit it to rename the note.")}>{t("Show inline title")}<input type="checkbox" checked={inlineTitle} onChange={(event) => setInlineTitle(event.target.checked)}/></label><PasswordSettings/><details className="settings-detail"><summary>{t("Files and daily notes")}</summary>{([['dailyFolder', t("Daily notes folder")], ['dailyFormat', t("Date format")], ['dailyTemplate', t("Daily note template")], ['templatesFolder', t("Templates folder")], ['attachmentFolder', t("Attachments folder")]] as const).map(([key, label]) => <label className="settings-field" key={key}>{label}<input aria-label={label} value={vaultSettings[key]} onChange={(event) => setVaultSettings((current) => ({ ...current, [key]: event.target.value }))} onBlur={() => { void api.setSettings(vaultSettings).then(() => setLocal(scopedKey('settings'), vaultSettings)).catch((error: Error) => setNotice(error.message)); }}/></label>)}</details><SuggestionSettingsPanel settings={vaultSettings} onNotice={setNotice} onChange={(next) => { setVaultSettings(next); void api.setSettings(next).then(() => setLocal(scopedKey('settings'), next)).catch((error: Error) => setNotice(error.message)); }}/><div className="settings-actions"><button className="quiet-button" onClick={() => { window.location.href = exportUrl(); }}>{t("Export vault ZIP")}</button><button className="quiet-button" onClick={() => zipInput.current?.click()}>{t("Import ZIP")}</button></div><p className="muted small">{t("Appearance is saved in this browser. Daily notes, templates, and attachments use vault settings. Drafts and previously opened documents are available offline on this device.")}</p></Modal>}
     {toast && <div className={`toast action-toast ${notice ? "stacked" : ""}`} role="status"><span>{toast.message}</span>{toast.action && <button className="toast-action" onClick={() => { const action = toast.action!; setToast(null); void action.run(); }}>{toast.action.label}</button>}<button onClick={() => setToast(null)} aria-label={t("Dismiss notice")}><X size={15}/></button></div>}
     {notice && <div className="toast" role="status"><span>{translateMessage(notice)}</span><button onClick={() => setNotice('')} aria-label={t("Dismiss notice")}><X size={15}/></button></div>}
   </div>;

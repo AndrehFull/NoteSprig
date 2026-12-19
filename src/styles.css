@@ -315,3 +315,27 @@ details.suggestion-group > summary { margin-bottom: 6px; color: var(--subtle); f
 .semantic-settings { margin: 12px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
 .semantic-settings legend { padding: 0 4px; color: var(--muted); font-size: 11px; font-weight: 600; }
 .semantic-settings[disabled] { opacity: .55; }
+.rename-name { display: flex; align-items: center; gap: 0; }
+.rename-name input { flex: 1; min-width: 0; }
+.rename-extension { padding: 0 10px; color: var(--subtle); font: 12px var(--mono); }
+.file-tree .drop-target { border-radius: 5px; background: var(--accent-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.file-tree.drop-target { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 5px; }
+.inline-title { display: block; width: 100%; margin: 0; padding: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 27px; line-height: 1.3; font-weight: 650; letter-spacing: -.03em; text-overflow: ellipsis; }
+.inline-title:focus { box-shadow: inset 0 -1px 0 var(--line); }
+.inline-title:disabled { opacity: .6; }
+@media (max-width: 700px) { .inline-title { font-size: 24px; } }
+/* Link and tag suggestions in the editor */
+.markdown-editor-host .cm-tooltip.cm-tooltip-autocomplete { padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 10px 28px #0006; }
+.markdown-editor-host .cm-tooltip.cm-tooltip-autocomplete > ul { min-width: 300px; max-width: min(480px, 80vw); max-height: 330px; font-family: inherit !important; }
+.markdown-editor-host .cm-tooltip.cm-tooltip-autocomplete > ul > li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; padding: 6px 10px !important; border-radius: 5px; line-height: 1.35; color: var(--text); }
+.markdown-editor-host .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--accent-bg); color: var(--text); }
+.markdown-editor-host .cm-completionLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.markdown-editor-host .cm-completionDetail { flex-basis: 100%; margin: 1px 0 0 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--subtle); font-size: 11px; font-style: normal; }
+.markdown-editor-host .cm-completionMatchedText { color: var(--accent); font-weight: 600; text-decoration: none; }
+.link-option-icon { display: inline-flex; flex: 0 0 14px; color: var(--subtle); }
+.markdown-editor-host li[aria-selected] .link-option-icon { color: var(--accent); }
+.update-pill { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 10px; color: var(--accent); background: var(--accent-bg); font-size: 10px; }
+.update-pill:hover { color: var(--text); }
+.update-commands { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: 12px/1.6 var(--mono); white-space: pre-wrap; }
+.update-progress { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.update-progress p { margin: 0; }

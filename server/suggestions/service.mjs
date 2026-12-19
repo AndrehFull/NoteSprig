@@ -83,7 +83,11 @@ export class SuggestionService {
   }
   schedule() { if (this.disposed || this.timer) return; this.timer = setTimeout(() => { this.timer = null; void this.process().catch((error) => { this.reason = error.message; console.error('Suggestion indexing failed:', error); }); }, DEBOUNCE); this.timer.unref?.(); }
 
-  async process() {
+  process() {
+    if (!this.processing) this.processing = this.processNow().finally(() => { this.processing = null; });
+    return this.processing;
+  }
+  async processNow() {
     if (this.disposed || this.rebuilding || !this.index) return;
     const batch = [...this.queue]; this.queue.clear();
     const settings = await this.settings();
@@ -257,6 +261,11 @@ export class SuggestionService {
     if (this.state === 'off') return { mentions: [], bridges: [], nearby: [], duplicates: [], excluded: [], index: this.status() };
     const settings = await this.settings(), options = settings.suggestions;
     const note = await this.vault.read(relative);
+    // Never wait for background indexing here: this handler may run inside a guarded vault read, and
+    // indexing needs the same queue (that would deadlock every later write). The links of this note are
+    // refreshed from the text just read, so notes linked a moment ago are excluded right away.
+    const known = this.meta.get(relative);
+    if (known && JSON.stringify(known.links) !== JSON.stringify(note.links || [])) { this.meta.set(relative, { ...known, links: note.links || [], aliases: note.aliases || [] }); this.invalidate(); }
     const { neighbours, outgoing, region, titles, skip } = this.derive();
     const linkedEither = new Set([...(outgoing.get(relative) || []), ...(neighbours.get(relative) || [])]);
     const dismissed = new Set(this.preferences.dismissed), muted = new Set(this.preferences.muted);
@@ -272,11 +281,13 @@ export class SuggestionService {
     }
     if (options.similar && this.index) {
       const mentioned = new Set(result.mentions.flatMap((mention) => mention.targets));
+      // A copy of a note that is already linked (same title in another folder) is not a new connection.
+      const linkedTitles = new Set([...linkedEither].map((path) => fold(titleOf(path))));
       const candidates = this.ranked(relative);
       const area = (key) => { const value = region.get(key); return value === undefined || value < 0 ? null : value; };
       for (const candidate of candidates) {
         const target = candidate.path, meta = this.meta.get(target);
-        if (!meta || linkedEither.has(target) || mentioned.has(target)) continue;
+        if (!meta || linkedEither.has(target) || mentioned.has(target) || linkedTitles.has(fold(titleOf(target)))) continue;
         if (candidate.duplicate) { result.duplicates.push({ path: target, score: candidate.score }); continue; }
         if (!allowed(target, 'similar') || meta.visible < MIN_VISIBLE || (!options.dailyTargets && this.isDaily(target, settings))) continue;
         if (candidate.csls < this.thresholdFor(candidate)) continue;
