@@ -54,6 +54,9 @@ The image runs as UID 1000 with a read-only root filesystem, dropped capabilitie
 | `NOTESPRIG_BACKUP_PASSWORD` | Backup tool password for unattended execution |
 | `NOTESPRIG_SUGGESTIONS` | Ceiling for suggested links: `on` (default), `mentions` (unlinked mentions only) or `off`. The interface chooses within this ceiling |
 | `NOTESPRIG_MODELS_DIR` | Folder for the optional embedding model; defaults to `models` beside the default vault (`/data/models` in Docker). Must not be inside a vault |
+| `NOTESPRIG_UPDATE_CHECK` | Set to `off` to stop the daily check for new releases (it reads the public tag list on GitHub; no vault data is sent) |
+| `NOTESPRIG_UPDATER_URL`, `NOTESPRIG_UPDATER_TOKEN` | Enable one-click updates through the optional updater; set by `compose.updater.yaml` |
+| `NOTESPRIG_SNAPSHOT_DIR` | Where one-click updates save a copy of the vaults first; defaults to `backups` beside the default vault (`/data/backups` in Docker) |
 | `NOTESPRIG_SEMANTIC_MAX_MB` | Memory limit for the optional embedding process (default 900). The process is stopped and paused after repeated overruns |
 
 Compose reads `.env`. Direct Node commands use environment variables exported by your shell. Keep `.env` and production credentials out of version control.
@@ -162,6 +165,24 @@ An additional vault restores the same way. Stop the app, restore the archive to 
 Vaults removed in the app are moved, not erased, to `data/vaults/.removed/<folder>-<time>`. Backups skip that folder. To undo a removal, stop the app, move the folder back into `data/vaults/` under any name, and start the app; the vault returns with its name and identity. Delete folders from `.removed/` yourself when you no longer need them.
 
 ## Updates
+
+NoteSprig checks for new releases once a day and shows **Update available** in the title bar. Settings shows the current version and a **Check for updates** button. The notice links to what changed and shows the commands below. The check can be turned off with `NOTESPRIG_UPDATE_CHECK=off`.
+
+### One-click updates (optional)
+
+With the optional updater, **Update now** updates from the interface. Before updating, NoteSprig saves a compressed copy of the vaults in `data/backups` (the last three are kept); the container then restarts with the new image, and the page reloads by itself.
+
+```sh
+cd /opt/notesprig
+echo "NOTESPRIG_UPDATER_TOKEN=$(openssl rand -hex 32)" >> .env
+docker compose -f compose.yaml -f compose.updater.yaml up -d
+```
+
+The updater ([Watchtower](https://github.com/nicholas-fedor/watchtower)) controls Docker on the host, which is equivalent to root access. It publishes no port, is reachable only by NoteSprig on the internal Compose network with the token, and only updates containers labelled for it. One-click updates follow the `latest` image tag. To pin a version again, stop using the override file and set `NOTESPRIG_VERSION`.
+
+The pre-update copy is not encrypted and stays on the same server. Keep using encrypted backups stored elsewhere.
+
+### Manual updates
 
 Create a backup and verify its restoration before updating. Then update the checkout (for the backup tools and Compose file), set `NOTESPRIG_VERSION` to the new release in `.env`, and pull the image:
 

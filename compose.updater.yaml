@@ -1,0 +1,28 @@
+# Optional: one-click updates from the NoteSprig interface (Settings or the "Update available" notice).
+#
+#   echo "NOTESPRIG_UPDATER_TOKEN=$(openssl rand -hex 32)" >> .env
+#   docker compose -f compose.yaml -f compose.updater.yaml up -d
+#
+# Security: the updater (Watchtower) talks to Docker on this host, which is equivalent to root access.
+# It is not published on any port: only NoteSprig can reach it, on the internal Compose network, with
+# the token above. It updates only containers labelled for it (NoteSprig), never your other containers.
+# One-click updates follow the `latest` tag, so this file sets the NoteSprig image to `latest`.
+services:
+  notesprig:
+    image: ghcr.io/andrehfull/notesprig:latest
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    environment:
+      NOTESPRIG_UPDATER_URL: http://notesprig-updater:8080
+      NOTESPRIG_UPDATER_TOKEN: ${NOTESPRIG_UPDATER_TOKEN:?Set NOTESPRIG_UPDATER_TOKEN in .env (see compose.updater.yaml)}
+  notesprig-updater:
+    image: nickfedor/watchtower:latest
+    container_name: notesprig-updater
+    restart: unless-stopped
+    environment:
+      WATCHTOWER_HTTP_API_ENDPOINTS: update
+      WATCHTOWER_HTTP_API_TOKEN: ${NOTESPRIG_UPDATER_TOKEN:?Set NOTESPRIG_UPDATER_TOKEN in .env (see compose.updater.yaml)}
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_CLEANUP: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

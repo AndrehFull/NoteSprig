@@ -10,6 +10,7 @@ import { tags } from '@lezer/highlight';
 import { renderMarkdown } from '../markdown';
 import { hydrateRichContent } from './RichPreview';
 import type { NoteSummary } from '../types';
+import { matchRanges, rankLinkTargets } from '../editor/linkCompletion';
 const activeEditors = new Map<string, EditorView>();
 export function getEditorSelection(path: string) { const view = activeEditors.get(path); if (!view?.dom.isConnected)
     return null; const { from, to } = view.state.selection.main; return from === to ? null : { from, to, text: view.state.doc.sliceString(from, to) }; }
@@ -23,6 +24,25 @@ export function applyEditorChanges(path: string, change: { from: number; to: num
     if (!view?.dom.isConnected || change.to > view.state.doc.length) return false;
     view.dispatch({ changes: change, userEvent: 'input.suggestion', scrollIntoView: false });
     return true;
+}
+const ICONS: Record<string, string> = {
+    note: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    canvas: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h6"/>',
+    base: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+    audio: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+    tag: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+};
+/** Small file-type icon in link suggestions. */
+function completionIcon(completion: { type?: string; label: string; detail?: string }) {
+    const type = completion.type || '';
+    const name = type === 'keyword' ? 'tag' : type === 'link-markdown' ? 'note' : type === 'link-canvas' || type === 'link-board' ? 'canvas' : type === 'link-base' ? 'base'
+        : /\.(png|jpe?g|gif|svg|webp|avif)$/i.test(completion.detail || completion.label) || /\.(png|jpe?g|gif|svg|webp|avif)/i.test(completion.label) ? 'image' : /\.(mp3|wav|ogg|m4a|webm)/i.test(completion.label) ? 'audio' : 'file';
+    const icon = document.createElement('span');
+    icon.className = 'link-option-icon';
+    icon.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+    return icon;
 }
 const refreshLive = StateEffect.define<null>();
 type Options = {
@@ -202,10 +222,24 @@ export default function MarkdownEditor({ path, value, onChange, live = true, fil
         const options = () => ({ ...callbacks.current.options, onOpen: (target: string, kind?: 'wiki' | 'markdown') => callbacks.current.options.onOpen(target, kind) });
         function complete(context: CompletionContext) {
             const link = context.matchBefore(/\[\[[^\]\n]*/);
-            if (link)
-                return { from: link.from + 2, options: options().files.filter((file) => file.kind !== 'folder').map((file) => ({ label: file.path.replace(/\.md$/i, ''), type: file.kind === 'canvas' ? 'class' : 'text', apply: (instance: EditorView, completion: {
-                            label: string;
-                        }, from: number, to: number) => { const suffix = instance.state.doc.sliceString(to, to + 2) === ']]' ? '' : ']]'; instance.dispatch({ changes: { from, to, insert: completion.label + suffix }, selection: { anchor: from + completion.label.length + 2 } }); } })), validFor: /[^\]\n]*/ };
+            if (link) {
+                const typed = link.text.slice(2);
+                return {
+                    from: link.from + 2,
+                    filter: false,
+                    options: rankLinkTargets(options().files, typed).map((target) => ({
+                        label: target.alias || target.title,
+                        detail: target.alias ? `→ ${target.title}${target.folder ? ` · ${target.folder}` : ''}` : target.folder,
+                        type: `link-${target.kind}`,
+                        apply: (instance: EditorView, _completion: unknown, from: number, to: number) => {
+                            const text = target.alias ? `${target.insert}|${target.alias}` : target.insert;
+                            const suffix = instance.state.doc.sliceString(to, to + 2) === ']]' ? '' : ']]';
+                            instance.dispatch({ changes: { from, to, insert: text + suffix }, selection: { anchor: from + text.length + 2 } });
+                        },
+                    })),
+                    getMatch: (completion: { label: string }) => matchRanges(completion.label, typed),
+                };
+            }
             const tag = context.matchBefore(/#[\p{L}\p{N}_/-]*/u);
             if (tag && tag.to === context.pos)
                 return { from: tag.from + 1, options: [...new Set(options().files.flatMap((file) => file.tags))].map((label) => ({ label, type: 'keyword' })) };
@@ -216,7 +250,7 @@ export default function MarkdownEditor({ path, value, onChange, live = true, fil
         const state = EditorState.create({ doc: value, selection: { anchor: live && front?.index === 0 ? front[0].length : 0 }, extensions: [
                 basicSetup, markdown(), EditorView.lineWrapping, phrases.of(EditorState.phrases.of(editorPhrases())),
                 syntaxHighlighting(HighlightStyle.define([{ tag: tags.heading, fontWeight: '700', textDecoration: 'none', color: 'var(--text)' }, { tag: tags.link, color: 'var(--accent)', textDecoration: 'none' }, { tag: tags.processingInstruction, color: 'var(--subtle)' }, { tag: tags.strong, fontWeight: '700' }, { tag: tags.emphasis, fontStyle: 'italic' }, { tag: tags.strikethrough, textDecoration: 'line-through' }, { tag: tags.keyword, color: '#b794dc' }, { tag: tags.string, color: '#9aba8c' }, { tag: tags.number, color: '#d8a778' }, { tag: tags.comment, color: 'var(--subtle)' }])),
-                autocompletion({ override: [complete] }), keymap.of([{ key: 'Mod-b', run: wrap('**') }, { key: 'Mod-i', run: wrap('*') }, { key: 'Mod-Shift-x', run: wrap('~~') }]),
+                autocompletion({ override: [complete], icons: false, addToOptions: [{ render: completionIcon, position: 20 }], optionClass: (completion) => (completion.type?.startsWith('link-') ? 'link-option' : '') }), keymap.of([{ key: 'Mod-b', run: wrap('**') }, { key: 'Mod-i', run: wrap('*') }, { key: 'Mod-Shift-x', run: wrap('~~') }]),
                 ...(live ? [liveField(options)] : []),
                 EditorView.domEventHandlers({ focus(_event, instance) { activeEditors.set(path, instance); return false; }, click(event) { const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>('a'); if (anchor?.getAttribute('href')?.startsWith('#ob-note=')) {
                         event.preventDefault();

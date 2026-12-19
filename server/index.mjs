@@ -1,3 +1,4 @@
+import { UpdateService } from './updates.mjs';
 import { createReadStream, readFileSync } from 'node:fs';
 import { open, realpath, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -26,6 +27,7 @@ const auth = await createAuth({
     storePath: authFile,
 });
 const registry = new VaultRegistry(vaultDir, vaultsDir);
+const updates = new UpdateService({ defaultVault: vaultDir, vaultsDir });
 const attempts = new Map();
 if (production && !['127.0.0.1', '::1', 'localhost'].includes(host) && !trustProxy) {
     throw new Error("In production, set TRUST_PROXY=1 only behind a trusted proxy.");
@@ -402,6 +404,14 @@ const server = createServer(async (req, res) => {
             }
             if (url.pathname === '/api/password' && req.method === 'GET')
                 return json(res, 200, { changeable: !auth.managedByEnvironment });
+            if (url.pathname === '/api/update' && req.method === 'GET')
+                return json(res, 200, await updates.status());
+            if (url.pathname === '/api/update/check' && req.method === 'POST') {
+                await updates.check(true);
+                return json(res, 200, await updates.status());
+            }
+            if (url.pathname === '/api/update/apply' && req.method === 'POST')
+                return json(res, 202, await updates.apply());
             if (url.pathname === '/api/vaults' && req.method === 'GET')
                 return json(res, 200, registry.list());
             if (url.pathname === '/api/vaults' && req.method === 'POST')

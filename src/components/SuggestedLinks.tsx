@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { hue, readTheme } from '../graph/palette';
 import type { NoteSummary } from '../types';
 import type { Draft } from '../useDocuments';
+import { resolveTargets } from '../knowledge';
 import { applyLink, cacheSuggestions, cachedSuggestions, insertAtCursor, liveMentions, makeMentionChange, makeRelatedChange, replayActions, sendAction, suggestionsApi, undoLink, type MentionSuggestion, type SimilarSuggestion, type SuggestionSettings, type Suggestions } from '../suggestions';
 
 export type ToastMessage = { message: string; action?: { label: string; run: () => void | Promise<void> } };
@@ -60,13 +61,21 @@ export function SuggestedLinks({ path, notes, content, dirty, online, settings, 
         return liveMentions(notes, path, typed, data?.excluded || [], settings.plurals, data?.hidden);
     }, [data, dirty, online, staleAt, notes, path, typed, settings.mentions, settings.plurals]);
 
+    // Links already in the text on screen (typed or saved) are never suggested again.
+    const linkedNow = useMemo(() => {
+        const linked = new Set<string>();
+        for (const match of content.matchAll(/\[\[([^\]|#^\n]+)/g)) for (const target of resolveTargets(match[1].trim(), path, notes)) linked.add(target.path);
+        for (const match of content.matchAll(/\]\(<?([^)>\n]+?\.md)>?\)/gi)) { let raw = match[1]; try { raw = decodeURIComponent(raw); } catch { /* Literal. */ } for (const target of resolveTargets(raw, path, notes, 'markdown')) linked.add(target.path); }
+        return linked;
+    }, [content, path, notes]);
     const items = useMemo(() => {
         const list: Item[] = [];
         for (const entry of data?.bridges || []) list.push({ group: 'bridges', id: `b:${entry.path}`, target: entry.path, title: entry.title, similar: entry });
         for (const entry of mentions) list.push({ group: 'mentions', id: `m:${entry.key}`, target: entry.targets[0], title: entry.text, mention: entry });
         for (const entry of data?.nearby || []) list.push({ group: 'nearby', id: `n:${entry.path}`, target: entry.path, title: entry.title, similar: entry });
-        return list.filter((item) => !removed.has(item.id));
-    }, [data, mentions, removed]);
+        const linkedTitles = new Set([...linkedNow].map((target) => titleOf(target).toLocaleLowerCase()));
+        return list.filter((item) => !removed.has(item.id) && !(item.mention ? item.mention.targets.some((target) => linkedNow.has(target) || linkedTitles.has(titleOf(target).toLocaleLowerCase())) : linkedNow.has(item.target) || linkedTitles.has(titleOf(item.target).toLocaleLowerCase())));
+    }, [data, mentions, removed, linkedNow]);
     const primary = items.filter((item) => item.group !== 'nearby').slice(0, MAX_VISIBLE);
     const nearby = items.filter((item) => item.group === 'nearby').slice(0, 3);
     const visibleCount = primary.length + nearby.length;

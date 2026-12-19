@@ -69,6 +69,10 @@ To show bridges in the global graph as dashed lines, turn on **Suggested links**
 
 **Meaning-based suggestions** (Settings → Suggested links) add a small local model. It finds related notes even when they use different words. It downloads about 150 MB once and needs about 650 MB of memory while indexing; see the [deployment requirements](deployment.md#suggested-links-requirements). Note text never leaves your server.
 
+## Images and attachments
+
+New images and files you paste or drop go to the attachments folder (Settings → Files and daily notes). The file list hides attachments by default; use the image button in the explorer toolbar to show them. To tidy an imported vault, run **Organize attachments into the attachments folder** from the command palette. It moves loose attachments and updates links in your notes, and skips files whose name another file shares.
+
 ## Edit and organize
 
 Markdown supports source mode, live preview, and reading mode. Properties use YAML frontmatter. Templates and configurable daily notes are available from the command palette.
