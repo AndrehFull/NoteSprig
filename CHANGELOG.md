@@ -4,6 +4,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-25
+
 ### Added
 
 - Update notice: NoteSprig shows **Update available** when a new release exists, with what changed and how to update. Settings shows the version and **Check for updates**. With the optional updater (`compose.updater.yaml`), **Update now** saves a copy of the vaults and updates from the interface.
