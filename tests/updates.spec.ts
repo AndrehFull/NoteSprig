@@ -9,9 +9,9 @@ const tags = (names: string[]) => async () => new Response(JSON.stringify(names.
 test('compares versions and finds the newest release tag', async () => {
   expect(newer('0.10.0', '0.9.9')).toBe(true);
   expect(newer('0.3.0', '0.3.0')).toBe(false);
-  const service = new UpdateService({ fetchImpl: tags(['v0.2.0', 'v0.4.1', 'nightly', 'v0.4.0']) as never, env: {} });
+  const service = new UpdateService({ fetchImpl: tags(['v0.2.0', 'v90.4.1', 'nightly', 'v90.4.0']) as never, env: {} });
   const status = await service.status();
-  expect(status).toMatchObject({ latest: '0.4.1', available: true, oneClick: false });
+  expect(status).toMatchObject({ latest: '90.4.1', available: true, oneClick: false });
   const off = new UpdateService({ fetchImpl: (async () => { throw new Error('should not be called'); }) as never, env: { NOTESPRIG_UPDATE_CHECK: 'off' } });
   expect(await off.status()).toMatchObject({ disabled: true, available: false });
 });
