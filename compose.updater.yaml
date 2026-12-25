@@ -1,7 +1,10 @@
 # Optional: one-click updates from the NoteSprig interface (Settings or the "Update available" notice).
 #
 #   echo "NOTESPRIG_UPDATER_TOKEN=$(openssl rand -hex 32)" >> .env
-#   docker compose -f compose.yaml -f compose.updater.yaml up -d
+#   echo "COMPOSE_FILE=compose.yaml:compose.updater.yaml" >> .env   # add :compose.override.yaml if you have one
+#   docker compose pull && docker compose up -d
+#
+# Keep compose.override.yaml (e.g. a tunnel) in COMPOSE_FILE: Compose skips it when files are named.
 #
 # Security: the updater (Watchtower) talks to Docker on this host, which is equivalent to root access.
 # It is not published on any port: only NoteSprig can reach it, on the internal Compose network, with

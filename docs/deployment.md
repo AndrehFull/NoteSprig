@@ -174,11 +174,17 @@ With the optional updater, **Update now** updates from the interface. Before upd
 
 ```sh
 cd /opt/notesprig
-echo "NOTESPRIG_UPDATER_TOKEN=$(openssl rand -hex 32)" >> .env
-docker compose -f compose.yaml -f compose.updater.yaml up -d
+git pull
+grep -q '^NOTESPRIG_UPDATER_TOKEN=' .env || echo "NOTESPRIG_UPDATER_TOKEN=$(openssl rand -hex 32)" >> .env
+sed -i '/^COMPOSE_FILE=/d' .env
+echo "COMPOSE_FILE=compose.yaml$([ -f compose.override.yaml ] && echo :compose.override.yaml):compose.updater.yaml" >> .env
+docker compose pull
+docker compose up -d
 ```
 
-The updater ([Watchtower](https://github.com/nicholas-fedor/watchtower)) controls Docker on the host, which is equivalent to root access. It publishes no port, is reachable only by NoteSprig on the internal Compose network with the token, and only updates containers labelled for it. One-click updates follow the `latest` image tag. To pin a version again, stop using the override file and set `NOTESPRIG_VERSION`.
+`COMPOSE_FILE` records the files in `.env`, so plain `docker compose` commands keep using all of them. Keep `compose.override.yaml` in that list if you have one (for example a Cloudflare Tunnel service): Compose loads it automatically only when no files are named, so leaving it out would drop that service. Do not run `--remove-orphans` while a service is missing from the list. `docker compose up -d` alone does not download a newer `latest` image; always run `docker compose pull` first.
+
+The updater ([Watchtower](https://github.com/nicholas-fedor/watchtower)) controls Docker on the host, which is equivalent to root access. It publishes no port, is reachable only by NoteSprig on the internal Compose network with the token, and only updates containers labelled for it. One-click updates follow the `latest` image tag. To pin a version again, remove `compose.updater.yaml` from `COMPOSE_FILE` and set `NOTESPRIG_VERSION`.
 
 The pre-update copy is not encrypted and stays on the same server. Keep using encrypted backups stored elsewhere.
 
@@ -199,6 +205,9 @@ To roll back, set `NOTESPRIG_VERSION` to the previous release and run `docker co
 Data remains in the bind mount. The interface cache updates through the service worker; synchronize edits and reload or reopen tabs if an older version remains active. See [migration](migration.md) for compatibility with earlier development installations.
 
 ## Troubleshooting
+
+**`docker compose pull` answers `denied` for ghcr.io.** The image is public; a stale `docker login ghcr.io` on the server makes the registry refuse it. Run `docker logout ghcr.io` and pull again.
+
 
 - **Port 4317 is busy:** stop another API process or adjust the host-side Compose binding and proxy target.
 - **Permission errors:** verify the mounted data directory is writable by UID 1000.

@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+### Fixed
+
+- Instructions for enabling one-click updates (in Settings and the deployment guide) now pull the new image before restarting, keep an existing `compose.override.yaml` (such as a tunnel) by recording the files in `COMPOSE_FILE`, and explain what to do when ghcr.io answers `denied`.
+
 ## 0.4.0 — 2026-12-25
 
 ### Added
