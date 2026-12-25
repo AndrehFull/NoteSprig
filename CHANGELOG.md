@@ -4,8 +4,11 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+## 0.4.1 — 2026-12-25
+
 ### Fixed
 
+- Moving a note with a long version history, or a folder with many notes, failed with "Too many affected transaction documents". The move stays atomic; earlier versions are now copied to the new path afterwards in batches, and one change can touch up to 2000 files (the size limits still apply).
 - Instructions for enabling one-click updates (in Settings and the deployment guide) now pull the new image before restarting, keep an existing `compose.override.yaml` (such as a tunnel) by recording the files in `COMPOSE_FILE`, and explain what to do when ghcr.io answers `denied`.
 
 ## 0.4.0 — 2026-12-25

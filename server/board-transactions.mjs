@@ -4,7 +4,9 @@ import { createReadStream, constants } from 'node:fs';
 import { copyFile, lstat, mkdir, open, readFile, readdir, realpath, rename, rm, rmdir, statfs, unlink } from 'node:fs/promises';
 import path from 'node:path';
 
-export const BOARD_TRANSACTION_LIMITS = Object.freeze({ documents: 100, stagedBytes: 128 * 1024 * 1024, manifestBytes: 2 * 1024 * 1024, reserveBytes: 16 * 1024 * 1024 });
+// documents bounds how many files one atomic change touches (moving a large folder with its links and history);
+// the byte budgets below remain the real safety limits.
+export const BOARD_TRANSACTION_LIMITS = Object.freeze({ documents: 2000, stagedBytes: 128 * 1024 * 1024, manifestBytes: 2 * 1024 * 1024, reserveBytes: 16 * 1024 * 1024 });
 const journalName = '.notesprig/board-transactions';
 const digestPattern = /^[a-f\d]{64}$/;
 const transactionPattern = /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/;

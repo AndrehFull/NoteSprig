@@ -495,7 +495,14 @@ export class Vault {
             }
             const stagedWrites = [...writes].map(([relative, data]) => ({ path: relative, content: data, expectedHash: mapping.has(relative) ? null : originalData.has(relative) ? hash(originalData.get(relative)) : null }));
             const directories = [...tree.directories.map((entry) => ({ path: target.relative + entry.slice(source.relative.length), op: 'create' })), ...tree.directories.map((entry) => ({ path: entry, op: 'remove', expectedExists: true }))];
-            await this.boardReferences.runChange({ renamePaths: [...mapping].filter(([from]) => /\.md$/i.test(from)).map(([from, to]) => ({ from, to })) }, () => ({ writes: [...stagedWrites, ...history.writes, ...historyCopies], deletes: [...tree.files.map((entry) => ({ path: entry.path, expectedHash: hash(entry.data) })), ...history.deletes], directories }));
+            await this.boardReferences.runChange({ renamePaths: [...mapping].filter(([from]) => /\.md$/i.test(from)).map(([from, to]) => ({ from, to })) }, () => ({ writes: [...stagedWrites, ...history.writes], deletes: [...tree.files.map((entry) => ({ path: entry.path, expectedHash: hash(entry.data) })), ...history.deletes], directories }));
+            // Earlier versions are copied to the new path afterwards, in batches: a note with a long history (or a large
+            // folder) must not make the move exceed the transaction budget. If a copy fails, the move stands and the
+            // versions stay under the old path.
+            for (let index = 0; index < historyCopies.length; index += 200) {
+                try { await this.boardTransactions.run({ writes: historyCopies.slice(index, index + 200), deletes: [] }); }
+                catch (error) { console.warn(`Version history of moved files was only partly copied: ${error.message}`); break; }
+            }
             return { path: target.relative, updated, moved: Object.fromEntries(mapping) };
         });
     }
