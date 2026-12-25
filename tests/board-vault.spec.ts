@@ -86,7 +86,7 @@ test('post-COMMIT structural failure holds every public read/mutation behind rec
 
 test('over-budget structural operations fail before note bytes or reference epoch change', async () => fixture(async (root) => {
   await mkdir(path.join(root, 'Folder')); await Promise.all(Array.from({ length: 101 }, (_, index) => writeFile(path.join(root, `Folder/${index}.md`), '# same')));
-  const vault = new Vault(root); await vault.initialize(); const context = await vault.boardReferences.getContext();
+  const vault = new Vault(root, { limits: { documents: 100 } }); await vault.initialize(); const context = await vault.boardReferences.getContext();
   await expect(vault.rename('Folder', 'Moved')).rejects.toMatchObject({ status: 413 }); await expect(vault.trash('Folder')).rejects.toMatchObject({ status: 413 }); expect(await vault.boardReferences.getContext()).toEqual(context); expect((await readdir(path.join(root, 'Folder'))).length).toBe(101); await expect(readdir(path.join(root, 'Moved'))).rejects.toMatchObject({ code: 'ENOENT' });
 }));
 
