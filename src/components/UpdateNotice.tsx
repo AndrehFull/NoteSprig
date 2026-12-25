@@ -13,7 +13,7 @@ export const updateApi = {
 };
 
 const COMMANDS = 'cd /opt/notesprig\ndocker compose pull\ndocker compose up -d';
-const ENABLE_COMMANDS = 'cd /opt/notesprig\ngit pull\necho "NOTESPRIG_UPDATER_TOKEN=$(openssl rand -hex 32)" >> .env\ndocker compose -f compose.yaml -f compose.updater.yaml up -d';
+const ENABLE_COMMANDS = "cd /opt/notesprig\ngit pull\ngrep -q '^NOTESPRIG_UPDATER_TOKEN=' .env || echo \"NOTESPRIG_UPDATER_TOKEN=$(openssl rand -hex 32)\" >> .env\nsed -i '/^COMPOSE_FILE=/d' .env\necho \"COMPOSE_FILE=compose.yaml$([ -f compose.override.yaml ] && echo :compose.override.yaml):compose.updater.yaml\" >> .env\ndocker compose pull\ndocker compose up -d";
 
 /** In-app guide for turning on one-click updates (shown when the updater is not set up). */
 export function EnableOneClickGuide() {
@@ -23,7 +23,7 @@ export function EnableOneClickGuide() {
         <p className="muted small">{t("Optional. Run these commands once on your server (where NoteSprig is installed, after a backup). They add a small updater container; afterwards, Update now appears here and in the update notice.")}</p>
         <pre className="update-commands">{ENABLE_COMMANDS}</pre>
         <button className="quiet-button" onClick={() => void navigator.clipboard?.writeText(ENABLE_COMMANDS).then(() => setCopied(true))}>{copied ? t("Copied") : t("Copy commands")}</button>
-        <p className="muted small">{t("From then on, start NoteSprig with both files (-f compose.yaml -f compose.updater.yaml). The updater can control Docker on the server, which is equivalent to root access; it is reachable only by NoteSprig with the generated token and only updates NoteSprig. Without it, updates stay manual and the notice shows the commands.")}</p>
+        <p className="muted small">{t("The commands keep any compose.override.yaml (such as a tunnel) and record the files in .env, so plain docker compose keeps using all of them. If pulling says denied, run docker logout ghcr.io and try again. The updater can control Docker on the server, which is equivalent to root access; it is reachable only by NoteSprig with the generated token and only updates NoteSprig. Without it, updates stay manual and the notice shows the commands.")}</p>
     </details>;
 }
 
