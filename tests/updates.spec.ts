@@ -55,17 +55,23 @@ test('the update notice explains how to update, and one-click shows progress', a
   await expect(page.getByRole('status').filter({ hasText: 'Atualizando para 0.4.0' })).toBeVisible();
 });
 
+// Opens Settings from the ribbon once the app has loaded (a reload must finish before clicking).
+async function openSettings(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Configurações', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Configurações', exact: true })).toBeVisible();
+}
+
 test('settings explain how to enable one-click updates only when the updater is missing', async ({ page }) => {
   await page.request.post('/api/login', { data: { password: 'test-session-only' } });
   let oneClick = false;
   await page.route('**/api/update', (route) => route.fulfill({ json: { current: '0.4.0', latest: '0.4.0', available: false, notesUrl: null, oneClick, disabled: false, checkedAt: 1, error: '', updating: null } }));
   await page.goto('/');
-  await page.keyboard.press('Control+p'); await page.keyboard.type('Configurações'); await page.waitForTimeout(300); await page.keyboard.press('Enter');
+  await openSettings(page);
   await page.getByText('Ativar atualização com um clique').click();
   await expect(page.locator('.one-click-guide .update-commands')).toContainText('compose.updater.yaml');
   oneClick = true;
   await page.reload();
-  await page.keyboard.press('Control+p'); await page.keyboard.type('Configurações'); await page.waitForTimeout(300); await page.keyboard.press('Enter');
+  await openSettings(page);
   await expect(page.getByText('Versão')).toBeVisible();
   await expect(page.getByText('Ativar atualização com um clique')).toHaveCount(0);
 });
