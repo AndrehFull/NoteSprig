@@ -7,7 +7,7 @@ import { Modal } from './NoteTools';
 /** The default vault keeps a translated name until the user renames it. */
 export const vaultLabel = (vault: VaultEntry | undefined) => !vault ? t('My vault') : vault.default && vault.name === 'My vault' ? t('My vault') : vault.name;
 
-/** Obsidian-style vault menu: the vault name opens a list of vaults and the vault manager. */
+/** Vault menu: the vault name opens a list of vaults and the vault manager. */
 export function VaultSwitcher({ vaults, currentId, onSwitch, onManage }: { vaults: VaultEntry[]; currentId: string; onSwitch: (id: string) => void; onManage: () => void }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -59,7 +59,7 @@ export function VaultManager({ vaults, currentId, onSwitch, onCreate, onRename, 
           : <><span className="vault-name">{vaultLabel(vault)}{vault.id === currentId && <small>{t('Current')}</small>}</span>
             <button className="mini-icon" aria-label={t('Rename vault {v0}', { v0: vaultLabel(vault) })} title={t('Rename')} onClick={() => setRenaming({ id: vault.id, name: vaultLabel(vault) })}><Pencil size={13}/></button>
             {vault.id !== currentId && <button className="quiet-button" disabled={busy} onClick={() => onSwitch(vault.id)}>{t('Open vault')}</button>}
-            {/* Like Obsidian, the open vault cannot be removed; the default vault is the fallback and is kept. */}
+            {/* The open vault cannot be removed; the default vault is the fallback and is kept. */}
             {vault.id !== currentId && !vault.default && <button className="mini-icon danger-action" aria-label={t('Remove vault {v0}', { v0: vault.name })} title={t('Remove vault')} onClick={() => { setRenaming(null); setRemoving({ id: vault.id, typed: '' }); }}><Trash2 size={13}/></button>}</>}
       </li>)}
     </ul>

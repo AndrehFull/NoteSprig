@@ -19,7 +19,7 @@ Full upstream license and notice texts are preserved in [THIRD_PARTY_LICENSES.tx
 
 The distributed npm components are not patched by NoteSprig; bundling and minification do not change their license ownership. If you modify or redistribute a component, review its applicable source and notice requirements. Container images additionally contain Node.js and Debian packages with their own licenses and notices.
 
-## Locked runtime packages (334)
+## Locked runtime packages (335)
 
 | Package | Version | License |
 | --- | --- | --- |
@@ -61,6 +61,7 @@ The distributed npm components are not patched by NoteSprig; bundling and minifi
 | `@floating-ui/dom` | 1.8.0 | MIT |
 | `@floating-ui/react-dom` | 2.1.9 | MIT |
 | `@floating-ui/utils` | 0.2.12 | MIT |
+| `@fontsource-variable/inter` | 5.3.2 | OFL-1.1 |
 | `@huggingface/tokenizers` | 0.2.0 | Apache-2.0 |
 | `@iconify/types` | 2.0.0 | MIT |
 | `@iconify/utils` | 3.1.7 | MIT |

@@ -2,7 +2,7 @@ import { currentContext } from './workspace';
 import type { BoardDocument, ReferenceContext, BoardAsset } from '../shared/board-schema.mjs';
 import { t, translateMessage, getLocale } from './i18n';
 import type { NoteDocument, NoteSummary, SearchItem, Version, TrashEntry } from './types';
-/** The vault this browser opens, like Obsidian's last opened vault. Empty means the server's default vault. */
+/** The vault this browser opens; the last opened vault is remembered. Empty means the server's default vault. */
 export const VAULT_KEY = 'notesprig.vault';
 export function selectedVault(): string { try { return localStorage.getItem(VAULT_KEY) || ''; } catch { return ''; } }
 export function selectVault(id: string) { try { if (id) localStorage.setItem(VAULT_KEY, id); else localStorage.removeItem(VAULT_KEY); } catch { /* Storage can be unavailable; the default vault opens. */ } }

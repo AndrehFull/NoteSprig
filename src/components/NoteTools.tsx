@@ -274,7 +274,7 @@ export function RenameModal({ path, folder: isFolder = false, folders, onClose, 
 }
 
 /**
- * The note's file name shown above the text, editable like Obsidian's inline title: Enter or leaving
+ * The note's file name shown above the text, editable in place: Enter or leaving
  * the field renames the file (links are updated), Escape cancels.
  */
 export function InlineTitle({ path, onRename, onError }: { path: string; onRename: (path: string) => Promise<void>; onError: (message: string) => void }) {

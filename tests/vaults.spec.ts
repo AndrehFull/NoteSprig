@@ -53,7 +53,7 @@ test('vault names are validated, unique, and renamable; unknown vaults are rejec
   expect((await request.get('/api/vaults', { headers: {} })).ok()).toBe(true);
 });
 
-test('vault menu creates, opens, and switches vaults like Obsidian, keeping each workspace separate', async ({ page }) => {
+test('vault menu creates, opens, and switches vaults, keeping each workspace separate', async ({ page }) => {
   test.setTimeout(90000);
   await page.addInitScript(() => localStorage.setItem('notesprig.language', 'en'));
   await page.request.post('/api/login', { data: { password: 'test-session-only' } });

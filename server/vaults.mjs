@@ -26,7 +26,7 @@ export function vaultFolder(name, taken) {
 }
 
 /**
- * Obsidian-style vaults: the configured vault is the default; additional vaults are sibling folders
+ * Vaults: the configured vault is the default; additional vaults are sibling folders
  * under the vaults directory. Each vault keeps its own files, history, trash, and reference identity.
  */
 export class VaultRegistry {
