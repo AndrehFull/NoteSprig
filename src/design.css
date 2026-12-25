@@ -1,0 +1,178 @@
+/*
+ * Visual layer: calm, macOS-style chrome on top of the layout in styles.css.
+ * Neutral greys, the system blue accent, a unified title bar, source-list sidebar,
+ * segmented controls, rounded tabs and frosted menus. Loaded after styles.css.
+ */
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", Inter, system-ui, "Segoe UI", sans-serif;
+  font-feature-settings: "cv11", "ss01"; font-optical-sizing: auto;
+  color: #e8e8ea; background: #1d1d1f;
+  --bg: #1d1d1f; --panel: #262628; --raised: #3a3a3d; --soft: #2f2f32;
+  --line: #ffffff1f; --line-soft: #ffffff12; --text: #ececee; --muted: #a1a1a6; --subtle: #6e6e73;
+  --accent: #0a84ff; --accent-bg: #0a84ff2e; --accent-strong: #0a84ff; --on-accent: #fff; --danger: #ff6961;
+  --chrome: #2a2a2cf0; --sidebar: #252527; --hover: #ffffff0f; --pressed: #ffffff17;
+  --segment-track: #ffffff10; --segment-thumb: #ffffff24; --menu: #2c2c2ee6;
+  --radius: 7px; --shadow-pop: 0 0 0 .5px #0000004d, 0 10px 30px #0000005c, 0 2px 6px #0000003d;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "JetBrains Mono", monospace;
+  -webkit-font-smoothing: antialiased; letter-spacing: -.003em;
+}
+:root[data-theme=light] {
+  color: #1d1d1f; background: #fff;
+  --bg: #ffffff; --panel: #f5f5f7; --raised: #e8e8ed; --soft: #ececf0;
+  --line: #0000001a; --line-soft: #00000010; --text: #1d1d1f; --muted: #6e6e73; --subtle: #a1a1a6;
+  --accent: #007aff; --accent-bg: #007aff1f; --accent-strong: #007aff; --on-accent: #fff; --danger: #d70015;
+  --chrome: #f6f6f8f0; --sidebar: #f2f2f5; --hover: #0000000a; --pressed: #00000012;
+  --segment-track: #7676801f; --segment-thumb: #ffffff; --menu: #f8f8faeb;
+  --shadow-pop: 0 0 0 .5px #0000002e, 0 10px 30px #00000024, 0 2px 6px #00000014;
+}
+
+/* Focus ring like macOS: soft, outside, accent coloured. */
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, canvas:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
+input, textarea, select { border-radius: 6px; }
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+
+/* Title bar: unified, quiet, centred vault name. */
+.titlebar { height: 34px; flex-basis: 34px; padding: 0 14px; background: var(--sidebar); border-bottom: 1px solid var(--line-soft); font-size: 12px; }
+.titlebar > span:first-child { font-weight: 600; color: var(--text); letter-spacing: -.01em; }
+.titlebar > span:nth-child(2) { position: absolute; left: 50%; transform: translateX(-50%); color: var(--muted); font-weight: 500; }
+.titlebar > span:last-child { font-size: 11px; gap: 6px; }
+
+/* Tool strip merged with the sidebar (no separate dark column). */
+.ribbon { flex-basis: 48px; width: 48px; gap: 4px; padding: 10px 8px; background: var(--sidebar); border-right: 0; }
+.ribbon-separator { width: 20px; background: var(--line); }
+.icon-button, .mini-icon { border-radius: 7px; transition: background-color .12s, color .12s; }
+.icon-button:hover, .mini-icon:hover { background: var(--hover); }
+.icon-button:active, .mini-icon:active { background: var(--pressed); }
+.icon-button.active { color: var(--accent); background: var(--accent-bg); }
+
+/* Source-list sidebar. */
+.left-sidebar { background: var(--sidebar); border-right: 1px solid var(--line-soft); }
+.right-sidebar { background: var(--sidebar); border-left: 1px solid var(--line-soft); }
+.explorer-toolbar { padding: 0 12px 0 14px; }
+.sidebar-content { padding: 2px 10px 14px; }
+.file-tree { font-size: 13px; }
+.tree-file, .tree-folder { min-height: 26px; padding: 4px 8px; border-radius: 6px; gap: 6px; color: var(--text); }
+.tree-file { color: color-mix(in srgb, var(--text) 88%, var(--muted)); }
+.tree-folder svg:last-of-type { color: var(--accent); opacity: .9; }
+.tree-file svg { color: var(--muted); }
+.tree-file:hover, .tree-folder:hover { background: var(--hover); color: var(--text); }
+.tree-file.selected { color: var(--on-accent); background: var(--accent-strong); }
+.tree-file.selected svg { color: var(--on-accent); }
+.sidebar-bottom { border-top: 1px solid var(--line-soft); font-size: 11px; }
+.sidebar-bottom button { font-size: 11px; }
+.sidebar-bottom button:hover { color: var(--text); }
+.vault-switcher-button { border: 0; border-radius: 6px; background: transparent; font-size: 13px; }
+.vault-switcher-button:hover, .vault-switcher-button[aria-expanded=true] { background: var(--hover); }
+
+/* Segmented controls: sidebar tabs, editor modes. */
+.sidebar-tabs { height: 44px; flex-basis: 44px; padding: 7px 10px; border-bottom: 1px solid var(--line-soft); }
+.sidebar-tabs > button, .segmented > button { position: relative; flex: 1; height: 26px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; transition: background-color .15s, color .15s, box-shadow .15s; }
+.sidebar-tabs { gap: 2px; }
+.sidebar-tabs::before { content: ""; position: absolute; inset: 8px 10px; z-index: 0; border-radius: 8px; background: var(--segment-track); pointer-events: none; }
+.sidebar-tabs { position: relative; }
+.sidebar-tabs > button { z-index: 1; width: auto; margin: 2px 0; }
+.sidebar-tabs > button:first-child { margin-left: 2px; }
+.sidebar-tabs > button:last-child { margin-right: 2px; }
+.sidebar-tabs > button:hover, .segmented > button:hover { color: var(--text); background: transparent; }
+.sidebar-tabs > button.active, .segmented > button.active { color: var(--text); background: var(--segment-thumb); box-shadow: 0 1px 2px #0000002e, 0 0 0 .5px #0000000f; }
+.segmented { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 8px; background: var(--segment-track); }
+.segmented > .mode-button { flex: 0 0 auto; height: 24px; padding: 0 10px; font-size: 12px; font-weight: 500; }
+
+/* Tabs like Safari: rounded, equal height, the active one lifted. */
+.workspace-tabbar { flex-basis: 44px; height: 44px; padding: 0 6px; gap: 4px; background: var(--sidebar); border-bottom: 1px solid var(--line-soft); }
+.workspace-tabs { align-items: center; gap: 4px; padding: 0; }
+.workspace-tab { height: 30px; min-width: 140px; margin: 0; padding-right: 4px; border-radius: 8px; color: var(--muted); transition: background-color .12s, color .12s; }
+.workspace-tab:hover { background: var(--hover); color: var(--text); }
+.workspace-tab.selected { color: var(--text); background: var(--bg); box-shadow: 0 1px 2px #00000026, 0 0 0 .5px var(--line); }
+.workspace-tab > button[role=tab] { padding: 0 6px 0 11px; font-size: 12px; font-weight: 500; }
+.tab-close { width: 20px; height: 20px; border-radius: 5px; opacity: 0; transition: opacity .12s; }
+.workspace-tab:hover .tab-close, .workspace-tab.selected .tab-close, .tab-close:focus-visible { opacity: 1; }
+.tab-close:hover { background: var(--pressed); }
+.unsaved-dot { color: var(--muted); }
+
+/* Document toolbar. */
+.document-toolbar, .graph-toolbar { height: 44px; min-height: 44px; padding: 0 16px; }
+.breadcrumbs { font-size: 12px; gap: 5px; }
+.document-actions { gap: 4px; }
+.mode-button { height: 26px; border-radius: 6px; font-size: 12px; }
+.mode-button:hover { background: var(--hover); }
+.mode-button.active { background: var(--raised); }
+
+/* Editor typography. */
+.editor-heading h1, .reading-header h1, .inline-title { letter-spacing: -.022em; font-weight: 700; }
+.markdown-editor-host .cm-content, .markdown-preview { font-size: 16px; line-height: 1.65; }
+.markdown-preview a, .markdown-editor-host .cm-link, .markdown-editor-host .cm-wikilink { color: var(--accent); }
+.markdown-preview blockquote { border-left-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.markdown-preview code, .markdown-preview pre { border-radius: 6px; }
+
+/* Right panel sections: Finder-style headers. */
+.detail-section { padding: 14px 14px; border-bottom: 1px solid var(--line-soft); }
+.detail-section h3 { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .01em; }
+.backlink-item { border-radius: 6px; }
+
+/* Status bar. */
+.statusbar { flex-basis: 24px; height: 24px; background: var(--sidebar); border-top: 1px solid var(--line-soft); font-size: 11px; color: var(--subtle); }
+.note-status { font-size: 11px; }
+
+/* Buttons. */
+.primary-button, .quiet-button { min-height: 30px; padding: 5px 14px; border-radius: 7px; font-size: 13px; font-weight: 500; transition: background-color .12s, filter .12s; }
+.primary-button { border: 0; color: var(--on-accent); background: var(--accent); box-shadow: 0 1px 1px #0000001f; }
+.primary-button:hover { background: var(--accent); filter: brightness(1.08); }
+.primary-button:active { filter: brightness(.94); }
+.quiet-button { border: 0; color: var(--text); background: var(--raised); box-shadow: 0 0 0 .5px var(--line), 0 1px 1px #0000001a; }
+.quiet-button:hover { background: color-mix(in srgb, var(--raised) 85%, var(--text)); }
+
+/* Menus, popovers, toasts, modals: frosted glass with soft shadows. */
+.file-context-menu, .vault-menu, .graph-popover, .graph-tooltip, .cm-tooltip-autocomplete, .markdown-editor-host .cm-tooltip {
+  border: 0 !important; border-radius: 10px !important; background: var(--menu) !important; box-shadow: var(--shadow-pop) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+}
+.file-context-menu { padding: 5px; }
+.file-context-menu > button, .vault-menu > button { border-radius: 5px !important; padding: 6px 9px !important; font-size: 13px; }
+.file-context-menu > button:hover, .vault-menu > button:hover { color: var(--on-accent) !important; background: var(--accent-strong) !important; }
+.toast { border: 0; border-radius: 12px; background: var(--menu); box-shadow: var(--shadow-pop); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); }
+.toast-action { border-radius: 6px; }
+.modal-backdrop { background: #00000047; backdrop-filter: none; }
+.modal-card { border: 0; border-radius: 12px; background: var(--panel); box-shadow: 0 0 0 .5px var(--line), 0 24px 60px #00000059, 0 4px 14px #00000033; }
+.login-card { border: 0; border-radius: 12px; box-shadow: 0 0 0 .5px var(--line), 0 24px 60px #0000003d; }
+.picker-results > button { border-radius: 6px; }
+.settings-row { border-bottom-color: var(--line-soft); }
+.settings-row select { border-radius: 6px; }
+
+/* Search. */
+.search-box { border-radius: 8px; background: var(--segment-track); border-color: transparent; }
+.search-box:focus-within { border-color: transparent; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
+.search-result { border-radius: 6px; }
+
+/* Resizers: invisible until hovered, then a thin accent line. */
+.sidebar-resizer:hover, .sidebar-resizer:focus-visible { background: color-mix(in srgb, var(--accent) 70%, transparent); opacity: 1; }
+
+/* Graph view toggles as segmented controls. */
+.graph-toolbar > div:last-child, .graph-mode-switch { display: inline-flex; gap: 2px; padding: 2px; border: 0; border-radius: 8px; background: var(--segment-track); }
+.graph-toolbar > div:last-child > .mode-button, .graph-mode-switch button { height: 24px; padding: 0 10px; border-radius: 6px; font-family: inherit; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.graph-toolbar > div:last-child > .mode-button.active, .graph-mode-switch button.active { color: var(--text); background: var(--segment-thumb); box-shadow: 0 1px 2px #0000002e; }
+.graph-toolbar > div { font-size: 12px; }
+
+/* Command palette and pickers: Spotlight-like field, solid selection. */
+.modal-card:has(.picker-search) { padding: 10px; border-radius: 14px; background: var(--menu); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); }
+.picker-search { padding: 6px 8px 10px; border-bottom: 1px solid var(--line-soft); }
+.modal-card .picker-search input { height: 34px; font-size: 18px; border: 0 !important; box-shadow: none !important; background: transparent !important; }
+.picker-results { margin: 8px 0 0; }
+.picker-results > button { padding: 7px 10px; font-size: 13px; }
+.picker-results > button.selected { color: var(--on-accent) !important; background: var(--accent-strong) !important; }
+.picker-results > button.selected * { color: inherit !important; }
+
+/* The focused pane is marked only when the editor is split. */
+.focused-pane > .workspace-tabbar { box-shadow: none; }
+.pane-groups:has(.secondary-pane) .focused-pane > .workspace-tabbar { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+
+@media (max-width: 1000px) { .right-sidebar { top: 34px; bottom: 24px; } }
+@media (max-width: 700px) {
+  .left-sidebar { top: 34px; bottom: 24px; left: 48px; }
+  .ribbon { width: 48px; flex-basis: 48px; }
+  .titlebar > span:nth-child(2) { position: static; transform: none; }
+  .workspace-tab { min-width: 110px; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -4,7 +4,9 @@ import App from './App';
 import { migrateLegacyPreferences } from './legacy';
 import 'katex/dist/katex.min.css';
 import 'highlight.js/styles/atom-one-dark.css';
+import '@fontsource-variable/inter';
 import './styles.css';
+import './design.css';
 
 migrateLegacyPreferences();
 createRoot(document.getElementById('root')!).render(

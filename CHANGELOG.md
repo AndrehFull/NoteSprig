@@ -7,12 +7,13 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 ### Added
 
 - Update notice: NoteSprig shows **Update available** when a new release exists, with what changed and how to update. Settings shows the version and **Check for updates**. With the optional updater (`compose.updater.yaml`), **Update now** saves a copy of the vaults and updates from the interface.
-- The inline title (the file name above a note) is editable, as in Obsidian: Enter renames the note and updates links, Escape cancels. **Show inline title** in Settings hides it.
+- The inline title (the file name above a note) is editable: Enter renames the note and updates links, Escape cancels. **Show inline title** in Settings hides it.
 - Drag files from your computer onto the file list: Markdown files become notes, other files attachments in that folder.
 - Images and other attachments are hidden from the file list by default; a button in the explorer shows them again. **Organize attachments into the attachments folder** (command palette) moves loose attachments into the attachments folder and updates links. Files whose name is shared by another file are skipped so links never become ambiguous.
 
 ### Changed
 
+- New look inspired by macOS and iOS: neutral colours with the system blue accent, a unified title bar, a Finder-style sidebar with rounded selection, segmented controls for panels and editing modes, rounded tabs, frosted menus and dialogs, and the Inter typeface (the system font on Apple devices).
 - Link suggestions while typing `[[` show the note title with its folder underneath and a file-type icon. Matches are ranked: titles starting with what you typed come first, then words, partial and fuzzy matches; notes come before attachments, aliases are offered, and the shortest unambiguous link is inserted.
 - Rename asks only for the name (without the extension) and offers the folder as a separate choice, instead of a full path.
 
