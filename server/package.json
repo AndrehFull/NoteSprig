@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "fflate": "^0.8.2",
+    "fflate": "^0.8.4",
     "sharp": "0.35.5",
     "yaml": "^2.8.1"
   },
