@@ -15,6 +15,6 @@
   "description": "Filesystem API for the NoteSprig personal knowledge workspace.",
   "optionalDependencies": {
     "@huggingface/tokenizers": "0.2.0",
-    "onnxruntime-node": "1.30.0"
+    "onnxruntime-node": "1.31.1"
   }
 }
